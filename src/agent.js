@@ -157,9 +157,10 @@
       };
       /* Chrome sometimes never fires the speech end event, which would
          leave the assistant talking forever and never listening. This
-         timer guarantees the conversation moves on to listening. */
-      var est = Math.min(15000, Math.max(1800, text.length * 72));
-      speakGuard = setTimeout(done, est + 1400);
+         timer is only a last resort backup, set well past the real
+         speaking time so it never cuts in early. */
+      var est = Math.min(26000, Math.max(2500, text.length * 98));
+      speakGuard = setTimeout(done, est + 2500);
       if (!ttsDead && 'fetch' in window) {
         fetch('/api/tts', {
           method: 'POST',
@@ -202,19 +203,29 @@
     var Recog = window.SpeechRecognition || window.webkitSpeechRecognition;
     var recog = null, listening = false, listenToken = 0;
     if (!Recog) micBtn.style.display = 'none';
-    function listen(after, retries) {
+    function listen(after, retries, interrupt) {
       if (!Recog) { input.focus(); return; }
       if (listening) { try { recog.stop(); } catch (e) {} return; }
       if (retries == null) retries = 2;
       var token = ++listenToken;
-      /* stop any speech first: Chrome recognition fails or hears the
-         assistant itself when speech output is still active */
-      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      /* Only an explicit interrupt (the mic button) may cut speech off.
+         In the normal conversation flow the mic waits for real silence,
+         so the assistant never hears its own voice or stops mid answer. */
+      if (interrupt && 'speechSynthesis' in window) window.speechSynthesis.cancel();
       setEmotion('Listening');
       setCaption('Listening\u2026');
-      setTimeout(function () {
+      var quietChecks = 0;
+      function startWhenQuiet() {
         if (token !== listenToken) return;
         if (!siriActive && !panel.classList.contains('is-open')) return;
+        /* never open the mic while the assistant is still speaking:
+           it would hear its own voice, cut itself off and get stuck */
+        var synth = window.speechSynthesis;
+        if (synth && (synth.speaking || synth.pending) && quietChecks < 40) {
+          quietChecks++;
+          setTimeout(startWhenQuiet, 300);
+          return;
+        }
         recog = new Recog();
         recog.lang = 'en-US'; recog.interimResults = false; recog.maxAlternatives = 1;
         listening = true;
@@ -243,7 +254,8 @@
           if (orb.getAttribute('data-emo') === 'Listening') setEmotion('Idle');
         };
         try { recog.start(); } catch (e) { listening = false; panel.classList.remove('is-listening'); siri.classList.remove('is-listening'); orb.classList.remove('is-listening'); }
-      }, 240);
+      }
+      setTimeout(startWhenQuiet, 240);
     }
 
     /* ───────────── conversation ───────────── */
@@ -365,7 +377,7 @@
     var endingSession = false;
     function afterSpeak() {
       if (panel.classList.contains('is-open')) return;
-      if (siriActive && !endingSession) setTimeout(function () { listen(null); }, 300);
+      if (siriActive && !endingSession) setTimeout(function () { listen(null); }, 650);
     }
     function closeWithGoodbye() {
       if (!siriActive || endingSession) { endSiri(); return; }
@@ -507,7 +519,7 @@
     panel.querySelector('.pa-panel__close').addEventListener('click', closePanel);
     micBtn.addEventListener('click', function () {
       if (!greeted) { openPanel(); return; }
-      listen(visitorName ? null : captureName);
+      listen(visitorName ? null : captureName, 2, true);
     });
     panel.querySelector('.pa-form').addEventListener('submit', function (e) {
       e.preventDefault();

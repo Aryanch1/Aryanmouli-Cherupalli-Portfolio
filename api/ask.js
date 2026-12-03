@@ -66,15 +66,24 @@ export default async function handler(req, res) {
   const question = String((body && body.question) || '').slice(0, 500).trim();
   const name = String((body && body.name) || '').slice(0, 60).trim();
   if (!question) { res.status(400).json({ error: 'no question' }); return; }
+  const history = Array.isArray(body && body.history) ? body.history.slice(-4) : [];
 
   const prompt = (name ? `The visitor's name is ${name}. ` : '') + `Visitor question: ${question}`;
+  const contents = [];
+  for (const turn of history) {
+    if (turn && turn.q && turn.a) {
+      contents.push({ role: 'user', parts: [{ text: String(turn.q).slice(0, 300) }] });
+      contents.push({ role: 'model', parts: [{ text: JSON.stringify({ answer: String(turn.a).slice(0, 600), section: null }) }] });
+    }
+  }
+  contents.push({ role: 'user', parts: [{ text: prompt }] });
   try {
     const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=' + encodeURIComponent(key), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: SYSTEM }] },
-        contents: [{ role: 'user', parts: [{ text: prompt }] }],
+        contents,
         generationConfig: { temperature: 0.3, maxOutputTokens: 320, responseMimeType: 'application/json' }
       })
     });

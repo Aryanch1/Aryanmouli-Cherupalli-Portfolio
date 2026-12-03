@@ -206,7 +206,7 @@
     function listen(after, retries, interrupt) {
       if (!Recog) { input.focus(); return; }
       if (listening) { try { recog.stop(); } catch (e) {} return; }
-      if (retries == null) retries = 2;
+      if (retries == null) retries = 3;
       var token = ++listenToken;
       var calledAt = Date.now();
       /* Only an explicit interrupt (the mic button) may cut speech off.
@@ -228,14 +228,30 @@
           return;
         }
         recog = new Recog();
-        recog.lang = 'en-US'; recog.interimResults = true; recog.maxAlternatives = 1;
+        recog.lang = 'en-US'; recog.interimResults = true; recog.continuous = true; recog.maxAlternatives = 1;
+        /* Chrome ends a listening session on its own after a short
+           silence, even when the visitor simply paused to think. When a
+           session ends with nothing heard, start a fresh one, so the
+           assistant keeps listening like a patient human instead of
+           silently giving up. */
+        var gotResult = false, restartPlanned = false;
+        function planRestart() {
+          if (restartPlanned || gotResult) return;
+          restartPlanned = true;
+          if (!(siriActive || panel.classList.contains('is-open'))) return;
+          if (retries > 0) {
+            setTimeout(function () { listen(after, retries - 1); }, 350);
+          } else if (siriActive) {
+            closeWithGoodbye();
+          }
+        }
         listening = true;
         panel.classList.add('is-listening');
         siri.classList.add('is-listening');
         orb.classList.add('is-listening');
         recog.onresult = function (ev) {
           var interim = '', finalText = '';
-          for (var ri = 0; ri < ev.results.length; ri++) {
+          for (var ri = ev.resultIndex || 0; ri < ev.results.length; ri++) {
             if (ev.results[ri].isFinal) finalText += ev.results[ri][0].transcript;
             else interim += ev.results[ri][0].transcript;
           }
@@ -243,14 +259,16 @@
              they speak, like a human hearing them in real time */
           if (interim) setCaption('\u201C' + interim + '\u2026\u201D');
           var text = finalText.trim();
-          if (!text) return;
+          if (!text || gotResult) return;
+          gotResult = true;
+          try { recog.stop(); } catch (e) {}
           addMsg('you', text); setCaption('\u201C' + text + '\u201D');
-          /* a one shot callback (like asking the name) expires after a few
-             seconds, so a delayed retry can never mistake a later question
-             for the name */
-          if (after && Date.now() - calledAt < 6000) after(text); else answer(text);
+          /* a one shot callback (like asking the name) expires after a
+             while, so a delayed restart can never mistake a later
+             question for the name */
+          if (after && Date.now() - calledAt < 12000) after(text); else answer(text);
         };
-        recog.onend = function () { listening = false; panel.classList.remove('is-listening'); siri.classList.remove('is-listening'); orb.classList.remove('is-listening'); if (orb.getAttribute('data-emo') === 'Listening') setEmotion('Idle'); };
+        recog.onend = function () { listening = false; panel.classList.remove('is-listening'); siri.classList.remove('is-listening'); orb.classList.remove('is-listening'); if (orb.getAttribute('data-emo') === 'Listening') setEmotion('Idle'); planRestart(); };
         recog.onerror = function (ev) {
           var err = ev && ev.error;
           listening = false; panel.classList.remove('is-listening'); siri.classList.remove('is-listening'); orb.classList.remove('is-listening');
@@ -259,13 +277,8 @@
             endSiri(); openPanel();
             return;
           }
-          if ((err === 'no-speech' || err === 'network' || err === 'aborted') && retries > 0 && (siriActive || panel.classList.contains('is-open'))) {
-            setCaption(err === 'no-speech' ? 'I did not catch that, listening again\u2026' : 'Listening\u2026');
-            setTimeout(function () { listen(after, retries - 1); }, err === 'network' ? 700 : 250);
-            return;
-          }
-          if (err === 'no-speech' && siriActive) { closeWithGoodbye(); return; }
-          if (orb.getAttribute('data-emo') === 'Listening') setEmotion('Idle');
+          if (err === 'no-speech') setCaption('I did not catch that, listening again\u2026');
+          planRestart();
         };
         try { recog.start(); } catch (e) { listening = false; panel.classList.remove('is-listening'); siri.classList.remove('is-listening'); orb.classList.remove('is-listening'); }
       }

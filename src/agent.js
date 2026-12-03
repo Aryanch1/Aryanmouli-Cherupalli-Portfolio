@@ -145,10 +145,21 @@
 
     /* ───────────── speech out ───────────── */
     var currentAudio = null;
+    var speakGuard = null;
     function speak(text, onend) {
       stopSpeaking();
       setEmotion('Speaking');
-      var done = function () { if (onend) onend(); };
+      var fired = false;
+      var done = function () {
+        if (fired) return; fired = true;
+        clearTimeout(speakGuard);
+        if (onend) onend();
+      };
+      /* Chrome sometimes never fires the speech end event, which would
+         leave the assistant talking forever and never listening. This
+         timer guarantees the conversation moves on to listening. */
+      var est = Math.min(15000, Math.max(1800, text.length * 72));
+      speakGuard = setTimeout(done, est + 1400);
       if (!ttsDead && 'fetch' in window) {
         fetch('/api/tts', {
           method: 'POST',
@@ -184,32 +195,53 @@
       if ('speechSynthesis' in window) window.speechSynthesis.cancel();
       if (currentAudio) { try { currentAudio.pause(); } catch (e) {} currentAudio = null; }
       clearTimeout(tourTimer);
+      clearTimeout(speakGuard);
     }
 
     /* ───────────── speech in ───────────── */
     var Recog = window.SpeechRecognition || window.webkitSpeechRecognition;
-    var recog = null, listening = false;
+    var recog = null, listening = false, listenToken = 0;
     if (!Recog) micBtn.style.display = 'none';
-    function listen(after) {
+    function listen(after, retries) {
       if (!Recog) { input.focus(); return; }
       if (listening) { try { recog.stop(); } catch (e) {} return; }
-      recog = new Recog();
-      recog.lang = 'en-US'; recog.interimResults = false; recog.maxAlternatives = 1;
-      listening = true;
+      if (retries == null) retries = 2;
+      var token = ++listenToken;
+      /* stop any speech first: Chrome recognition fails or hears the
+         assistant itself when speech output is still active */
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
       setEmotion('Listening');
       setCaption('Listening\u2026');
-      panel.classList.add('is-listening');
-      siri.classList.add('is-listening');
-      recog.onresult = function (ev) {
-        var text = ev.results[0][0].transcript || '';
-        if (text) { addMsg('you', text); setCaption('\u201C' + text + '\u201D'); if (after) after(text); else answer(text); }
-      };
-      recog.onend = function () { listening = false; panel.classList.remove('is-listening'); siri.classList.remove('is-listening'); if (orb.getAttribute('data-emo') === 'Listening') setEmotion('Idle'); };
-      recog.onerror = function (ev) {
-        if (ev && (ev.error === 'not-allowed' || ev.error === 'service-not-allowed')) { endSiri(); openPanel(); }
-        recog.onend();
-      };
-      try { recog.start(); } catch (e) { listening = false; panel.classList.remove('is-listening'); }
+      setTimeout(function () {
+        if (token !== listenToken) return;
+        if (!siriActive && !panel.classList.contains('is-open')) return;
+        recog = new Recog();
+        recog.lang = 'en-US'; recog.interimResults = false; recog.maxAlternatives = 1;
+        listening = true;
+        panel.classList.add('is-listening');
+        siri.classList.add('is-listening');
+        recog.onresult = function (ev) {
+          var text = ev.results[0][0].transcript || '';
+          if (text) { addMsg('you', text); setCaption('\u201C' + text + '\u201D'); if (after) after(text); else answer(text); }
+        };
+        recog.onend = function () { listening = false; panel.classList.remove('is-listening'); siri.classList.remove('is-listening'); if (orb.getAttribute('data-emo') === 'Listening') setEmotion('Idle'); };
+        recog.onerror = function (ev) {
+          var err = ev && ev.error;
+          listening = false; panel.classList.remove('is-listening'); siri.classList.remove('is-listening');
+          if (err === 'not-allowed' || err === 'service-not-allowed' || err === 'audio-capture') {
+            setCaption('Microphone is blocked. You can type your question instead.');
+            endSiri(); openPanel();
+            return;
+          }
+          if ((err === 'no-speech' || err === 'network' || err === 'aborted') && retries > 0 && (siriActive || panel.classList.contains('is-open'))) {
+            setCaption(err === 'no-speech' ? 'I did not catch that, listening again\u2026' : 'Listening\u2026');
+            setTimeout(function () { listen(after, retries - 1); }, err === 'network' ? 700 : 250);
+            return;
+          }
+          if (orb.getAttribute('data-emo') === 'Listening') setEmotion('Idle');
+        };
+        try { recog.start(); } catch (e) { listening = false; panel.classList.remove('is-listening'); siri.classList.remove('is-listening'); }
+      }, 240);
     }
 
     /* ───────────── conversation ───────────── */
@@ -396,7 +428,7 @@
       if (!greeted) {
         greeted = true;
         setEmotion('Happy');
-        say('Hi, welcome to Aryan\u2019s portfolio. I am his assistant, and I can show you around by voice. Before we start, what is your name?', null, function () {
+        say('Hi, welcome to Aryan\u2019s portfolio. I am his assistant. What is your name?', null, function () {
           setEmotion('Listening');
           listen(captureName);
         });
@@ -405,6 +437,7 @@
       }
     }
     function endSiri() {
+      listenToken++;
       siriActive = false;
       siri.classList.remove('is-on');
       siri.classList.remove('is-listening');
@@ -423,7 +456,7 @@
       if (!greeted) {
         greeted = true;
         setEmotion('Happy');
-        say('Hi, welcome to Aryan\u2019s portfolio. I am his assistant, and I can show you around by voice. Before we start, what is your name?', null, function () {
+        say('Hi, welcome to Aryan\u2019s portfolio. I am his assistant. What is your name?', null, function () {
           setEmotion('Listening');
           listen(captureName);
         });

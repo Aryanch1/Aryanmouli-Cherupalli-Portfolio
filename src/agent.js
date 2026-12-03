@@ -57,7 +57,7 @@
     var siri = document.createElement('div');
     siri.className = 'pa-siri';
     siri.setAttribute('aria-hidden', 'true');
-    siri.innerHTML = '<span class="pa-siri__ring"></span><span class="pa-siri__halo"></span>';
+    siri.innerHTML = '<span class="pa-siri__ring"></span><span class="pa-siri__wave"></span><span class="pa-siri__halo"></span>';
     document.body.appendChild(siri);
     var caption = document.createElement('div');
     caption.className = 'pa-caption';
@@ -220,14 +220,15 @@
         listening = true;
         panel.classList.add('is-listening');
         siri.classList.add('is-listening');
+        orb.classList.add('is-listening');
         recog.onresult = function (ev) {
           var text = ev.results[0][0].transcript || '';
           if (text) { addMsg('you', text); setCaption('\u201C' + text + '\u201D'); if (after) after(text); else answer(text); }
         };
-        recog.onend = function () { listening = false; panel.classList.remove('is-listening'); siri.classList.remove('is-listening'); if (orb.getAttribute('data-emo') === 'Listening') setEmotion('Idle'); };
+        recog.onend = function () { listening = false; panel.classList.remove('is-listening'); siri.classList.remove('is-listening'); orb.classList.remove('is-listening'); if (orb.getAttribute('data-emo') === 'Listening') setEmotion('Idle'); };
         recog.onerror = function (ev) {
           var err = ev && ev.error;
-          listening = false; panel.classList.remove('is-listening'); siri.classList.remove('is-listening');
+          listening = false; panel.classList.remove('is-listening'); siri.classList.remove('is-listening'); orb.classList.remove('is-listening');
           if (err === 'not-allowed' || err === 'service-not-allowed' || err === 'audio-capture') {
             setCaption('Microphone is blocked. You can type your question instead.');
             endSiri(); openPanel();
@@ -241,7 +242,7 @@
           if (err === 'no-speech' && siriActive) { closeWithGoodbye(); return; }
           if (orb.getAttribute('data-emo') === 'Listening') setEmotion('Idle');
         };
-        try { recog.start(); } catch (e) { listening = false; panel.classList.remove('is-listening'); siri.classList.remove('is-listening'); }
+        try { recog.start(); } catch (e) { listening = false; panel.classList.remove('is-listening'); siri.classList.remove('is-listening'); orb.classList.remove('is-listening'); }
       }, 240);
     }
 
@@ -578,11 +579,19 @@ html[data-mode="engineer"] .pa-mini{background-image:url(/assets/img/agent-orb-o
 @property --pa-a{syntax:'<angle>';initial-value:0deg;inherits:false}
 .pa-siri{position:fixed;inset:0;z-index:300;pointer-events:none;opacity:0;transition:opacity .45s ease}
 .pa-siri.is-on{opacity:1}
-.pa-siri__ring,.pa-siri__halo{position:absolute;inset:0;border:5px solid transparent;background:conic-gradient(from var(--pa-a),#ff5f8f,#ff9f43,#f7e94b,#4be38a,#39c2ff,#7a5cff,#e05cff,#ff5f8f) border-box;-webkit-mask:linear-gradient(#fff 0 0) padding-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#fff 0 0) padding-box,linear-gradient(#fff 0 0);mask-composite:exclude;animation:pa-spin 9s linear infinite}
+.pa-siri__ring,.pa-siri__halo,.pa-siri__wave{position:absolute;inset:0;border:5px solid transparent;background:conic-gradient(from var(--pa-a),#ff5f8f,#ff9f43,#f7e94b,#4be38a,#39c2ff,#7a5cff,#e05cff,#ff5f8f) border-box;-webkit-mask:linear-gradient(#fff 0 0) padding-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#fff 0 0) padding-box,linear-gradient(#fff 0 0);mask-composite:exclude;animation:pa-spin 9s linear infinite}
 .pa-siri__halo{filter:blur(20px);opacity:.55}
-.pa-siri.is-listening .pa-siri__ring,.pa-siri.is-listening .pa-siri__halo{animation:pa-spin 5s linear infinite,pa-pulse 1.5s ease-in-out infinite}
+.pa-siri__wave{filter:blur(7px);opacity:.5}
+.pa-siri.is-listening{animation:pa-energy 1.15s ease-in-out infinite}
+.pa-siri.is-listening .pa-siri__ring{animation:pa-spin 3.6s linear infinite}
+.pa-siri.is-listening .pa-siri__halo{animation:pa-spin 5.5s linear infinite reverse,pa-halo 1.15s ease-in-out infinite}
+.pa-siri.is-listening .pa-siri__wave{animation:pa-spin 7s linear infinite,pa-wave 2.8s ease-in-out infinite}
 @keyframes pa-spin{to{--pa-a:360deg}}
-@keyframes pa-pulse{0%,100%{opacity:1}50%{opacity:.55}}
+@keyframes pa-energy{0%,100%{filter:brightness(1)}50%{filter:brightness(1.32)}}
+@keyframes pa-halo{0%,100%{opacity:.45;filter:blur(15px)}50%{opacity:.85;filter:blur(30px)}}
+@keyframes pa-wave{0%,100%{transform:translate(0,0) scale(1)}25%{transform:translate(5px,-4px) scale(1.012)}50%{transform:translate(-4px,3px) scale(1.02)}75%{transform:translate(-5px,-3px) scale(1.012)}}
+.pa-orb.is-listening{animation:pa-orbpulse 1.15s ease-in-out infinite}
+@keyframes pa-orbpulse{0%,100%{box-shadow:inset 0 0 0 2px rgba(190,230,255,.30),0 10px 22px rgba(4,16,34,.35),0 0 0 0 rgba(120,200,255,.45)}50%{box-shadow:inset 0 0 0 2px rgba(190,230,255,.30),0 10px 22px rgba(4,16,34,.35),0 0 0 10px rgba(120,200,255,0)}}
 .pa-caption{position:fixed;left:50%;bottom:2rem;transform:translate(-50%,16px);z-index:301;max-width:min(34rem,92vw);padding:.65rem 1.05rem;border-radius:999px;background:rgba(9,14,26,.82);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(160,210,255,.28);box-shadow:0 14px 40px rgba(0,0,0,.4);color:#eaf4ff;font-family:system-ui,-apple-system,'Segoe UI',sans-serif;font-size:.92rem;line-height:1.45;text-align:center;opacity:0;pointer-events:none;transition:opacity .35s ease,transform .35s ease;cursor:pointer}
 .pa-caption.is-show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
 @media (prefers-reduced-motion: reduce){.pa-siri__ring,.pa-siri__halo{animation:none}}

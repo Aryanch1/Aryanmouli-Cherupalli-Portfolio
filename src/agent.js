@@ -59,10 +59,6 @@
     siri.setAttribute('aria-hidden', 'true');
     siri.innerHTML = '<span class="pa-siri__ring"></span><span class="pa-siri__wave"></span><span class="pa-siri__halo"></span>';
     document.body.appendChild(siri);
-    var caption = document.createElement('div');
-    caption.className = 'pa-caption';
-    caption.setAttribute('aria-live', 'polite');
-    document.body.appendChild(caption);
 
     /* ── welcome bubble: greets every new visitor, once per visit ── */
     var bubble = document.createElement('div');
@@ -273,8 +269,9 @@
           var err = ev && ev.error;
           listening = false; panel.classList.remove('is-listening'); siri.classList.remove('is-listening'); orb.classList.remove('is-listening');
           if (err === 'not-allowed' || err === 'service-not-allowed' || err === 'audio-capture') {
-            setCaption('Microphone is blocked. You can type your question instead.');
+            earsBlocked = true; audioPathFailed = true;
             endSiri(); openPanel();
+            addMsg('bot', 'I could not reach your microphone, so please type your question here.');
             return;
           }
           if (err === 'no-speech') setCaption('I did not catch that, listening again\u2026');
@@ -292,7 +289,7 @@
        the recording to the assistant's own brain, which transcribes and
        answers in one step. The browser recognition stays as a fallback
        for when the brain is unreachable. */
-    var recActive = false, recStream = null, recRecorder = null, recChunks = [],
+    var recActive = false, earsBlocked = false, recStream = null, recRecorder = null, recChunks = [],
         recCtx = null, recVad = null, recHeard = false, recLoudAt = 0, recStartAt = 0,
         recAfter = null, recToken = 0, recMime = '', audioPathFailed = false, recSilences = 0;
 
@@ -300,6 +297,7 @@
       return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder && 'fetch' in window);
     }
     function listen(after, retries, interrupt) {
+      if (earsBlocked) { try { input.focus(); } catch (e) {} return; }
       if (canRecordAudio() && !audioPathFailed) { listenByAudio(after, interrupt); return; }
       listenByRecog(after, retries, interrupt);
     }
@@ -360,8 +358,9 @@
         try { recRecorder.start(250); } catch (e) { audioPathFailed = true; stopCapture(); listenByRecog(recAfter); }
       }).catch(function () {
         if (token !== listenToken) return;
-        setCaption('Microphone is blocked. You can type your question instead.');
+        earsBlocked = true;
         endSiri(); openPanel();
+        addMsg('bot', 'I could not reach your microphone, so please type your question here.');
       });
     }
     function stopRecording() {
@@ -639,14 +638,13 @@
     }
 
     /* ───────────── Siri session ───────────── */
-    function setCaption(text) {
-      caption.textContent = text || '';
-      caption.classList.toggle('is-show', !!text);
-      clearTimeout(captionTimer);
-      if (text) captionTimer = setTimeout(function () { if (!siriActive) caption.classList.remove('is-show'); }, 6000);
-    }
+    /* No on screen text during a voice session, by Aryan's direction:
+       no "Listening" label, no subtitles of what was said or answered.
+       The glowing edges alone show he is listening. This stays a no op
+       so every existing call site is harmless. */
+    function setCaption(text) {}
     function startSiri() {
-      if (!Recog) { openPanel(); return; }
+      if (!Recog && !canRecordAudio()) { openPanel(); return; }
       siriActive = true;
       siri.classList.add('is-on');
       orb.classList.add('is-active');
@@ -707,7 +705,6 @@
       if (siriActive) { stopSpeaking(); if (listening && recog) try { recog.stop(); } catch (e) {} endSiri(); setEmotion('Idle'); return; }
       startSiri();
     });
-    caption.addEventListener('click', function () { endSiri(); openPanel(); });
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') { if (panel.classList.contains('is-open')) closePanel(); else if (siriActive) { stopSpeaking(); endSiri(); } }
     });

@@ -208,6 +208,7 @@
       if (listening) { try { recog.stop(); } catch (e) {} return; }
       if (retries == null) retries = 2;
       var token = ++listenToken;
+      var calledAt = Date.now();
       /* Only an explicit interrupt (the mic button) may cut speech off.
          In the normal conversation flow the mic waits for real silence,
          so the assistant never hears its own voice or stops mid answer. */
@@ -234,7 +235,12 @@
         orb.classList.add('is-listening');
         recog.onresult = function (ev) {
           var text = ev.results[0][0].transcript || '';
-          if (text) { addMsg('you', text); setCaption('\u201C' + text + '\u201D'); if (after) after(text); else answer(text); }
+          if (!text) return;
+          addMsg('you', text); setCaption('\u201C' + text + '\u201D');
+          /* a one shot callback (like asking the name) expires after a few
+             seconds, so a delayed retry can never mistake a later question
+             for the name */
+          if (after && Date.now() - calledAt < 6000) after(text); else answer(text);
         };
         recog.onend = function () { listening = false; panel.classList.remove('is-listening'); siri.classList.remove('is-listening'); orb.classList.remove('is-listening'); if (orb.getAttribute('data-emo') === 'Listening') setEmotion('Idle'); };
         recog.onerror = function (ev) {

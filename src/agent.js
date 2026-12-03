@@ -228,13 +228,21 @@
           return;
         }
         recog = new Recog();
-        recog.lang = 'en-US'; recog.interimResults = false; recog.maxAlternatives = 1;
+        recog.lang = 'en-US'; recog.interimResults = true; recog.maxAlternatives = 1;
         listening = true;
         panel.classList.add('is-listening');
         siri.classList.add('is-listening');
         orb.classList.add('is-listening');
         recog.onresult = function (ev) {
-          var text = ev.results[0][0].transcript || '';
+          var interim = '', finalText = '';
+          for (var ri = 0; ri < ev.results.length; ri++) {
+            if (ev.results[ri].isFinal) finalText += ev.results[ri][0].transcript;
+            else interim += ev.results[ri][0].transcript;
+          }
+          /* live captions: the visitor sees their own words appear as
+             they speak, like a human hearing them in real time */
+          if (interim) setCaption('\u201C' + interim + '\u2026\u201D');
+          var text = finalText.trim();
           if (!text) return;
           addMsg('you', text); setCaption('\u201C' + text + '\u201D');
           /* a one shot callback (like asking the name) expires after a few
@@ -401,13 +409,20 @@
       }
       setEmotion('Thinking');
       askAI(q, function (ai) {
-        if (ai) { setEmotion('Happy'); say(ai.answer, ai.section ? '#' + ai.section : null, function () { afterSpeak(); }); return; }
+        if (ai) { remember(q, ai.answer); setEmotion('Happy'); say(ai.answer, ai.section ? '#' + ai.section : null, function () { afterSpeak(); }); return; }
         localAnswer(q);
       });
     }
 
     /* Gemini brain: exact answers from his real profile, served by /api/ask.
-       Falls back to the built in answers when the AI is unreachable. */
+       Falls back to the built in answers when the AI is unreachable.
+       The recent conversation goes along, so follow up questions like
+       "tell me more" or "and his certificates" work like a real talk. */
+    var convo = [];
+    function remember(q, a) {
+      convo.push({ q: q, a: a });
+      if (convo.length > 6) convo = convo.slice(convo.length - 6);
+    }
     function askAI(q, cb) {
       if (!('fetch' in window) || !('AbortController' in window)) { cb(null); return; }
       var ctrl = new AbortController();
@@ -415,7 +430,7 @@
       fetch('/api/ask', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ question: q, name: visitorName || '' }),
+        body: JSON.stringify({ question: q, name: visitorName || '', history: convo }),
         signal: ctrl.signal
       }).then(function (r) {
         clearTimeout(to);
@@ -431,7 +446,7 @@
       var a = findAnswer(q);
       setTimeout(function () {
         if (a && a.tour) { runTour(); return; }
-        if (a) { setEmotion('Happy'); say(a.text, a.scroll, function () { afterSpeak(); }); return; }
+        if (a) { remember(q, a.text); setEmotion('Happy'); say(a.text, a.scroll, function () { afterSpeak(); }); return; }
         setEmotion('Surprised');
         say('I can answer questions about Aryan\u2019s skills, projects, experience, certificates, education and contact details. Just ask in your own words.', null, function () { afterSpeak(); });
         showChips();

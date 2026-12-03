@@ -64,6 +64,23 @@
     caption.setAttribute('aria-live', 'polite');
     document.body.appendChild(caption);
 
+    /* ── welcome bubble: greets every new visitor, once per visit ── */
+    var bubble = document.createElement('div');
+    bubble.className = 'pa-bubble';
+    bubble.innerHTML = '<button class="pa-bubble__close" type="button" aria-label="Dismiss">\u00D7</button>' +
+      '<strong>Welcome to Aryan\u2019s portfolio.</strong> Instead of scrolling through everything, tap the glowing orb and simply ask. I can walk you through his skills, experience and projects, and show you each one as we go.';
+    wrap.appendChild(bubble);
+    var bubbleHidden = false;
+    function hideBubble() { bubbleHidden = true; bubble.classList.remove('is-show'); }
+    bubble.querySelector('.pa-bubble__close').addEventListener('click', function (e) { e.stopPropagation(); hideBubble(); });
+    try {
+      if (!sessionStorage.getItem('pa-bubble-seen')) {
+        sessionStorage.setItem('pa-bubble-seen', '1');
+        setTimeout(function () { if (!bubbleHidden && !siriActive && !panel.classList.contains('is-open')) bubble.classList.add('is-show'); }, 2600);
+        setTimeout(hideBubble, 15000);
+      } else { bubbleHidden = true; }
+    } catch (e) {}
+
     var log = panel.querySelector('.pa-log');
     var chipsBox = panel.querySelector('.pa-chips');
     var input = panel.querySelector('.pa-input');
@@ -213,9 +230,43 @@
         chipsBox.appendChild(b);
       });
     }
-    function scrollTo(hash) {
+    function scrollTo(hash) { smoothScrollTo(hash); }
+
+    /* buttery scroll: eased animation, yields the moment the visitor scrolls */
+    var scrollAnim = null;
+    function cancelScroll() { if (scrollAnim) { cancelAnimationFrame(scrollAnim); scrollAnim = null; } }
+    window.addEventListener('wheel', cancelScroll, { passive: true });
+    window.addEventListener('touchmove', cancelScroll, { passive: true });
+    function smoothScrollTo(hash) {
       var el = document.querySelector(hash);
-      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      if (!el) return;
+      cancelScroll();
+      var startY = window.scrollY || window.pageYOffset;
+      var targetY = Math.max(0, el.getBoundingClientRect().top + startY - 84);
+      var dist = targetY - startY;
+      if (Math.abs(dist) < 8) { arriveGlow(el); return; }
+      var dur = Math.min(1500, Math.max(750, Math.abs(dist) * 0.55));
+      var t0 = performance.now();
+      var ease = function (t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
+      (function step(now) {
+        var p = Math.min(1, (now - t0) / dur);
+        window.scrollTo(0, startY + dist * ease(p));
+        if (p < 1) scrollAnim = requestAnimationFrame(step);
+        else { scrollAnim = null; arriveGlow(el); }
+      })(t0);
+    }
+    function arriveGlow(el) {
+      try {
+        var r = el.getBoundingClientRect();
+        var g = document.createElement('div');
+        g.className = 'pa-arrive';
+        g.style.left = (r.left + (window.scrollX || 0)) + 'px';
+        g.style.top = (r.top + (window.scrollY || 0)) + 'px';
+        g.style.width = r.width + 'px';
+        g.style.height = Math.min(r.height, window.innerHeight * 1.2) + 'px';
+        document.body.appendChild(g);
+        setTimeout(function () { g.remove(); }, 1900);
+      } catch (e) {}
     }
     function say(text, scroll, onend) {
       addMsg('bot', text);
@@ -278,6 +329,34 @@
     function answer(q) {
       stopSpeaking();
       setEmotion('Thinking');
+      askAI(q, function (ai) {
+        if (ai) { setEmotion('Happy'); say(ai.answer, ai.section ? '#' + ai.section : null, function () { endSiriSoon(); }); return; }
+        localAnswer(q);
+      });
+    }
+
+    /* Gemini brain: exact answers from his real profile, served by /api/ask.
+       Falls back to the built in answers when the AI is unreachable. */
+    function askAI(q, cb) {
+      if (!('fetch' in window) || !('AbortController' in window)) { cb(null); return; }
+      var ctrl = new AbortController();
+      var to = setTimeout(function () { ctrl.abort(); }, 9000);
+      fetch('/api/ask', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ question: q, name: visitorName || '' }),
+        signal: ctrl.signal
+      }).then(function (r) {
+        clearTimeout(to);
+        if (!r.ok) throw new Error('ask failed');
+        return r.json();
+      }).then(function (data) {
+        if (data && data.answer) cb({ answer: String(data.answer), section: data.section || null });
+        else cb(null);
+      }).catch(function () { clearTimeout(to); cb(null); });
+    }
+
+    function localAnswer(q) {
       var a = findAnswer(q);
       setTimeout(function () {
         if (a && a.tour) { runTour(); return; }
@@ -285,7 +364,7 @@
         setEmotion('Surprised');
         say('I can answer questions about Aryan\u2019s skills, projects, experience, certificates, education and contact details. Tap one of the suggestions below, or just ask in your own words.', null, function () { endSiriSoon(); });
         showChips();
-      }, 550);
+      }, 350);
     }
 
     function captureName(text) {
@@ -362,6 +441,7 @@
     }
 
     orb.addEventListener('click', function () {
+      hideBubble();
       if (panel.classList.contains('is-open')) { closePanel(); return; }
       if (siriActive) { stopSpeaking(); if (listening && recog) try { recog.stop(); } catch (e) {} endSiri(); setEmotion('Idle'); return; }
       startSiri();
@@ -391,7 +471,15 @@
 
   function injectStyles() {
     var css = `
-.pa-wrap{display:flex;align-items:center;gap:.85rem}
+.pa-wrap{display:flex;align-items:center;gap:.85rem;position:relative}
+.pa-bubble{position:absolute;top:calc(100% + 14px);right:0;width:264px;padding:.8rem 2rem .85rem .95rem;border-radius:16px;background:rgba(9,14,26,.88);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(160,210,255,.28);box-shadow:0 18px 44px rgba(0,0,0,.42);color:#dceeff;font-family:system-ui,-apple-system,'Segoe UI',sans-serif;font-size:.8rem;line-height:1.55;text-align:left;opacity:0;transform:translateY(-6px);pointer-events:none;transition:opacity .45s ease,transform .45s ease;z-index:60}
+.pa-bubble::before{content:'';position:absolute;top:-7px;right:22px;width:13px;height:13px;background:inherit;border-left:1px solid rgba(160,210,255,.28);border-top:1px solid rgba(160,210,255,.28);transform:rotate(45deg)}
+.pa-bubble.is-show{opacity:1;transform:translateY(0);pointer-events:auto}
+.pa-bubble strong{color:#fff}
+.pa-bubble__close{position:absolute;top:.3rem;right:.5rem;background:none;border:0;color:#9fc3e8;font-size:1rem;line-height:1;cursor:pointer;padding:.2rem}
+.pa-arrive{position:absolute;z-index:90;pointer-events:none;border-radius:18px;background:radial-gradient(ellipse at 50% 38%,rgba(110,190,255,.20),rgba(110,190,255,.05) 55%,transparent 75%);animation:pa-arrive 1.9s ease forwards}
+html[data-mode="engineer"] .pa-arrive{background:radial-gradient(ellipse at 50% 38%,rgba(255,170,60,.20),rgba(255,170,60,.05) 55%,transparent 75%)}
+@keyframes pa-arrive{0%{opacity:0}18%{opacity:1}70%{opacity:1}100%{opacity:0}}
 .pa-orb{position:relative;width:54px;height:54px;flex:none;border:0;padding:0;border-radius:50%;cursor:pointer;overflow:hidden;background:#0d2c50;box-shadow:inset 0 0 0 2px rgba(190,230,255,.30),0 10px 22px rgba(4,16,34,.35);transform-style:preserve-3d;will-change:transform;transition:box-shadow .3s}
 .pa-skin{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%;pointer-events:none;will-change:transform;transition:opacity .55s ease}
 .pa-skin--orange{opacity:0}

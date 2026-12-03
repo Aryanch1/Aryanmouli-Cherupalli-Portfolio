@@ -428,3 +428,5 @@ async function boot() {
 }
 
 boot();
+
+import './agent.js';

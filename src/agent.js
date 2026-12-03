@@ -203,7 +203,7 @@
     var Recog = window.SpeechRecognition || window.webkitSpeechRecognition;
     var recog = null, listening = false, listenToken = 0;
     if (!Recog) micBtn.style.display = 'none';
-    function listen(after, retries, interrupt) {
+    function listenByRecog(after, retries, interrupt) {
       if (!Recog) { input.focus(); return; }
       if (listening) { try { recog.stop(); } catch (e) {} return; }
       if (retries == null) retries = 3;
@@ -240,7 +240,7 @@
           restartPlanned = true;
           if (!(siriActive || panel.classList.contains('is-open'))) return;
           if (retries > 0) {
-            setTimeout(function () { listen(after, retries - 1); }, 350);
+            setTimeout(function () { listenByRecog(after, retries - 1); }, 350);
           } else if (siriActive) {
             closeWithGoodbye();
           }
@@ -283,6 +283,164 @@
         try { recog.start(); } catch (e) { listening = false; panel.classList.remove('is-listening'); siri.classList.remove('is-listening'); orb.classList.remove('is-listening'); }
       }
       setTimeout(startWhenQuiet, 240);
+    }
+
+    /* ───────────── real ears: record, then let the AI hear ─────────────
+       The browser's built in speech recognition runs through a remote
+       service that quietly drops sessions, which made the assistant stop
+       listening. This path simply records the visitor's voice and sends
+       the recording to the assistant's own brain, which transcribes and
+       answers in one step. The browser recognition stays as a fallback
+       for when the brain is unreachable. */
+    var recActive = false, recStream = null, recRecorder = null, recChunks = [],
+        recCtx = null, recVad = null, recHeard = false, recLoudAt = 0, recStartAt = 0,
+        recAfter = null, recToken = 0, recMime = '', audioPathFailed = false, recSilences = 0;
+
+    function canRecordAudio() {
+      return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder && 'fetch' in window);
+    }
+    function listen(after, retries, interrupt) {
+      if (canRecordAudio() && !audioPathFailed) { listenByAudio(after, interrupt); return; }
+      listenByRecog(after, retries, interrupt);
+    }
+    function listenByAudio(after, interrupt) {
+      if (recActive) { stopRecording(); return; }
+      var token = ++listenToken;
+      recAfter = after || null;
+      if (interrupt && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+      setEmotion('Listening');
+      setCaption('Listening\u2026');
+      var quietChecks = 0;
+      (function waitQuiet() {
+        if (token !== listenToken) return;
+        if (!siriActive && !panel.classList.contains('is-open')) return;
+        var synth = window.speechSynthesis;
+        if (synth && (synth.speaking || synth.pending) && quietChecks < 40) {
+          quietChecks++;
+          setTimeout(waitQuiet, 300);
+          return;
+        }
+        startCapture(token);
+      })();
+    }
+    function startCapture(token) {
+      navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+        if (token !== listenToken) { stream.getTracks().forEach(function (t) { t.stop(); }); return; }
+        recStream = stream;
+        var mimes = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'];
+        recMime = '';
+        for (var i = 0; i < mimes.length; i++) { if (window.MediaRecorder.isTypeSupported(mimes[i])) { recMime = mimes[i]; break; } }
+        try { recRecorder = recMime ? new MediaRecorder(stream, { mimeType: recMime }) : new MediaRecorder(stream); }
+        catch (e) { audioPathFailed = true; stopCapture(); listenByRecog(recAfter); return; }
+        recChunks = [];
+        recRecorder.ondataavailable = function (ev) { if (ev.data && ev.data.size) recChunks.push(ev.data); };
+        recRecorder.onstop = finishCapture;
+        recHeard = false; recStartAt = Date.now(); recLoudAt = 0;
+        recActive = true;
+        panel.classList.add('is-listening'); siri.classList.add('is-listening'); orb.classList.add('is-listening');
+        try {
+          var AC = window.AudioContext || window.webkitAudioContext;
+          recCtx = new AC();
+          var srcNode = recCtx.createMediaStreamSource(stream);
+          var analyser = recCtx.createAnalyser(); analyser.fftSize = 512;
+          srcNode.connect(analyser);
+          var buf = new Uint8Array(analyser.fftSize);
+          recVad = setInterval(function () {
+            analyser.getByteTimeDomainData(buf);
+            var sum = 0;
+            for (var j = 0; j < buf.length; j++) { var v = (buf[j] - 128) / 128; sum += v * v; }
+            var lvl = Math.sqrt(sum / buf.length);
+            var now = Date.now();
+            if (lvl > 0.045) { recHeard = true; recLoudAt = now; }
+            if (recHeard && now - recLoudAt > 1300) stopRecording();
+            else if (!recHeard && now - recStartAt > 6000) stopRecording();
+            else if (now - recStartAt > 20000) stopRecording();
+          }, 120);
+        } catch (e) { recVad = setTimeout(function () { stopRecording(); }, 12000); }
+        try { recRecorder.start(250); } catch (e) { audioPathFailed = true; stopCapture(); listenByRecog(recAfter); }
+      }).catch(function () {
+        if (token !== listenToken) return;
+        setCaption('Microphone is blocked. You can type your question instead.');
+        endSiri(); openPanel();
+      });
+    }
+    function stopRecording() {
+      if (recVad) { clearInterval(recVad); clearTimeout(recVad); recVad = null; }
+      if (recRecorder && recRecorder.state !== 'inactive') { try { recRecorder.stop(); } catch (e) { finishCapture(); } }
+      else finishCapture();
+    }
+    function stopCapture() {
+      recToken++;
+      recActive = false;
+      if (recVad) { clearInterval(recVad); clearTimeout(recVad); recVad = null; }
+      if (recRecorder && recRecorder.state !== 'inactive') { try { recRecorder.stop(); } catch (e) {} }
+      recRecorder = null;
+      if (recStream) { recStream.getTracks().forEach(function (t) { t.stop(); }); recStream = null; }
+      if (recCtx) { try { recCtx.close(); } catch (e) {} recCtx = null; }
+      panel.classList.remove('is-listening'); siri.classList.remove('is-listening'); orb.classList.remove('is-listening');
+    }
+    function finishCapture() {
+      var wasActive = recActive;
+      var heard = recHeard;
+      var after = recAfter;
+      var chunks = recChunks;
+      var mime = recMime;
+      stopCapture();
+      if (!wasActive) return;
+      if (!heard || !chunks.length) {
+        /* heard nothing: patiently listen again, then step back */
+        if (siriActive || panel.classList.contains('is-open')) {
+          recSilences++;
+          if (recSilences <= 2) { setCaption('Listening\u2026'); setTimeout(function () { listenByAudio(after); }, 350); }
+          else if (siriActive) { recSilences = 0; closeWithGoodbye(); }
+        }
+        return;
+      }
+      recSilences = 0;
+      var blob = new Blob(chunks, { type: mime || 'audio/webm' });
+      var token = listenToken;
+      setEmotion('Thinking');
+      setCaption('One moment\u2026');
+      var fr = new FileReader();
+      fr.onload = function () {
+        var s = String(fr.result || '');
+        var b64 = s.slice(s.indexOf(',') + 1);
+        if (!b64) { listenByRecog(after); return; }
+        var ctrl = ('AbortController' in window) ? new AbortController() : null;
+        var to = setTimeout(function () { if (ctrl) ctrl.abort(); }, 16000);
+        fetch('/api/hear', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ audio: b64, mime: blob.type || mime, name: visitorName || '', history: convo }),
+          signal: ctrl ? ctrl.signal : undefined
+        }).then(function (r) {
+          clearTimeout(to);
+          if (!r.ok) throw new Error('hear failed');
+          return r.json();
+        }).then(function (data) {
+          if (token !== listenToken && !siriActive && !panel.classList.contains('is-open')) return;
+          var text = (data && data.transcript || '').trim();
+          if (!text) { setCaption('I did not catch that, listening again\u2026'); setTimeout(function () { listenByAudio(after); }, 300); return; }
+          addMsg('you', text);
+          setCaption('\u201C' + text + '\u201D');
+          if (after) { after(text); return; }
+          if (data.answer) {
+            remember(text, data.answer);
+            setEmotion('Happy');
+            say(data.answer, data.section ? '#' + data.section : null, function () { afterSpeak(); });
+          } else {
+            answer(text);
+          }
+        }).catch(function () {
+          clearTimeout(to);
+          /* the brain could not hear (key missing or network): fall back
+             to the browser's own ears for this turn */
+          audioPathFailed = true;
+          if (siriActive || panel.classList.contains('is-open')) listenByRecog(after);
+        });
+      };
+      fr.onerror = function () { listenByRecog(after); };
+      fr.readAsDataURL(blob);
     }
 
     /* ───────────── conversation ───────────── */
@@ -506,6 +664,8 @@
     function endSiri() {
       listenToken++;
       siriActive = false;
+      stopCapture();
+      if (recog) { try { recog.stop(); } catch (e) {} }
       siri.classList.remove('is-on');
       siri.classList.remove('is-listening');
       orb.classList.remove('is-active');
@@ -514,7 +674,7 @@
     }
     function endSiriSoon() {
       if (!siriActive) return;
-      setTimeout(function () { if (siriActive && !listening) endSiri(); }, 900);
+      setTimeout(function () { if (siriActive && !listening && !recActive) endSiri(); }, 900);
     }
 
     function openPanel() {
@@ -543,6 +703,7 @@
     orb.addEventListener('click', function () {
       hideBubble();
       if (panel.classList.contains('is-open')) { closePanel(); return; }
+      if (recActive) { stopRecording(); return; }
       if (siriActive) { stopSpeaking(); if (listening && recog) try { recog.stop(); } catch (e) {} endSiri(); setEmotion('Idle'); return; }
       startSiri();
     });

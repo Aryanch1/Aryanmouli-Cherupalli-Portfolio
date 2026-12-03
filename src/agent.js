@@ -24,7 +24,8 @@
     orb.className = 'pa-orb';
     orb.type = 'button';
     orb.setAttribute('aria-label', "Talk to Aryan's assistant");
-    orb.innerHTML = '<span class="pa-orb__swirl"></span>' +
+    orb.innerHTML = '<img class="pa-skin pa-skin--blue" src="/assets/img/agent-orb-blue.webp" alt="" draggable="false" />' +
+      '<img class="pa-skin pa-skin--orange" src="/assets/img/agent-orb-orange.webp" alt="" draggable="false" />' +
       '<span class="pa-orb__sheen"></span>' +
       '<span class="pa-eye pa-eye--l"></span><span class="pa-eye pa-eye--r"></span>' +
       '<span class="pa-orb__rim"></span>';
@@ -101,9 +102,9 @@
       var emo = orb.getAttribute('data-emo');
       var bob = reduceMotion ? 0 : Math.sin(Date.now() / 750) * 3;
       var bounce = emo === 'Excited' && !reduceMotion ? Math.abs(Math.sin(Date.now() / 210)) * 6 : 0;
-      orb.style.transform = 'rotateX(' + (-cy * 10) + 'deg) rotateY(' + (cx * 24) + 'deg) translateY(' + (bob - bounce) + 'px)';
-      var swirl = orb.querySelector('.pa-orb__swirl');
-      if (swirl) swirl.style.transform = 'rotate(' + (spin + cx * 40) + 'deg)';
+      orb.style.transform = 'rotateX(' + (-cy * 6) + 'deg) rotateY(' + (cx * 11) + 'deg) translateY(' + (bob - bounce) + 'px)';
+      var skins = orb.querySelectorAll('.pa-skin');
+      for (var si = 0; si < skins.length; si++) skins[si].style.transform = 'translate(' + (-cx * 3.5) + 'px,' + (-cy * 3.5) + 'px) scale(1.14)';
       var look = emo === 'Thinking' ? { x: 5, y: -6 } : { x: cx * 8, y: cy * 4.5 };
       var s = 'translate(' + look.x + 'px,' + look.y + 'px) scaleY(' + blink + ')';
       var wink = emo === 'Wink';
@@ -326,14 +327,16 @@
   function injectStyles() {
     var css = `
 .pa-wrap{display:flex;align-items:center;gap:.85rem}
-.pa-orb{position:relative;width:54px;height:54px;flex:none;border:0;padding:0;border-radius:50%;cursor:pointer;background:radial-gradient(circle at 50% 42%,#3a77bd 0%,#1d4a7d 48%,#0d2c50 82%,#123a66 100%);box-shadow:inset 0 0 20px rgba(2,12,28,.45),inset 0 0 0 2px rgba(190,230,255,.30),0 10px 22px rgba(4,16,34,.35);transform-style:preserve-3d;will-change:transform;transition:box-shadow .3s}
-html[data-mode="engineer"] .pa-orb{background:radial-gradient(circle at 50% 42%,#ffb03a 0%,#f07f13 48%,#9a4a05 82%,#c2610a 100%);box-shadow:inset 0 0 20px rgba(40,16,0,.40),inset 0 0 0 2px rgba(255,225,170,.40),0 10px 22px rgba(50,20,0,.35)}
+.pa-orb{position:relative;width:54px;height:54px;flex:none;border:0;padding:0;border-radius:50%;cursor:pointer;overflow:hidden;background:#0d2c50;box-shadow:inset 0 0 0 2px rgba(190,230,255,.30),0 10px 22px rgba(4,16,34,.35);transform-style:preserve-3d;will-change:transform;transition:box-shadow .3s}
+.pa-skin{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%;pointer-events:none;will-change:transform;transition:opacity .55s ease}
+.pa-skin--orange{opacity:0}
+html[data-mode="engineer"] .pa-skin--blue{opacity:0}
+html[data-mode="engineer"] .pa-skin--orange{opacity:1}
 .pa-orb--pulse{box-shadow:0 0 0 6px rgba(140,210,255,.35),0 10px 22px rgba(4,16,34,.35)}
-.pa-orb__swirl{position:absolute;inset:7%;border-radius:50%;opacity:.45;background:conic-gradient(from 20deg,transparent 0deg,rgba(140,210,255,.32) 60deg,transparent 130deg,rgba(80,160,240,.28) 210deg,transparent 300deg,rgba(160,225,255,.25) 340deg,transparent 360deg);filter:blur(4px);pointer-events:none}
-html[data-mode="engineer"] .pa-orb__swirl{background:conic-gradient(from 20deg,transparent 0deg,rgba(255,215,140,.40) 60deg,transparent 130deg,rgba(255,160,60,.32) 210deg,transparent 300deg,rgba(255,225,170,.30) 340deg,transparent 360deg)}
 .pa-orb__sheen{position:absolute;inset:0;border-radius:50%;background:linear-gradient(128deg,rgba(255,255,255,.38) 0%,rgba(215,242,255,.10) 30%,transparent 52%);pointer-events:none}
 .pa-orb__rim{position:absolute;inset:0;border-radius:50%;box-shadow:inset 0 8px 16px rgba(200,235,255,.25),inset 0 -9px 18px rgba(160,215,255,.18),inset 9px 0 18px rgba(190,230,255,.14),inset -9px 0 18px rgba(190,230,255,.14);pointer-events:none}
-.pa-eye{position:absolute;top:44%;width:13%;height:25%;border-radius:999px;background:linear-gradient(180deg,#fff,#d8f1ff);box-shadow:0 0 12px rgba(160,220,255,.9);transform-origin:center;will-change:transform;transition:width .3s,height .3s,top .3s,border-radius .3s;pointer-events:none}
+.pa-eye{position:absolute;top:44%;width:13%;height:25%;border-radius:999px;background:linear-gradient(180deg,#fff,#eaf7ff);box-shadow:0 0 12px rgba(160,220,255,.9);filter:drop-shadow(0 1px 3px rgba(8,18,38,.5));transform-origin:center;will-change:transform;transition:width .3s,height .3s,top .3s,border-radius .3s;pointer-events:none;z-index:2}
+.pa-orb__sheen,.pa-orb__rim{z-index:1}
 html[data-mode="engineer"] .pa-eye{background:linear-gradient(180deg,#fff,#ffe9c9);box-shadow:0 0 12px rgba(255,205,120,.95)}
 .pa-eye--l{left:31%}.pa-eye--r{right:31%}
 .pa-orb[data-emo="Happy"] .pa-eye,.pa-mini[data-emo="Happy"] .pa-eye{height:13%;top:47%;border-radius:50% 50% 50% 50%/100% 100% 0% 0%}
@@ -346,8 +349,8 @@ html[data-mode="engineer"] .pa-eye{background:linear-gradient(180deg,#fff,#ffe9c
 .pa-panel{position:fixed;right:1.1rem;bottom:1.1rem;z-index:200;width:min(22rem,calc(100vw - 2rem));max-height:min(32rem,calc(100svh - 7rem));display:none;flex-direction:column;border-radius:20px;background:rgba(9,14,26,.82);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(160,210,255,.22);box-shadow:0 24px 60px rgba(0,0,0,.45);color:#eaf4ff;font-family:system-ui,-apple-system,'Segoe UI',sans-serif;overflow:hidden}
 .pa-panel.is-open{display:flex}
 .pa-panel__head{display:flex;align-items:center;gap:.6rem;padding:.7rem .8rem;border-bottom:1px solid rgba(160,210,255,.14)}
-.pa-mini{position:relative;width:30px;height:30px;flex:none;border-radius:50%;background:radial-gradient(circle at 50% 42%,#3a77bd,#1d4a7d 55%,#0d2c50);box-shadow:inset 0 0 0 1.5px rgba(190,230,255,.35)}
-html[data-mode="engineer"] .pa-mini{background:radial-gradient(circle at 50% 42%,#ffb03a,#f07f13 55%,#9a4a05)}
+.pa-mini{position:relative;width:30px;height:30px;flex:none;border-radius:50%;overflow:hidden;background:#0d2c50 url(/assets/img/agent-orb-blue.webp) center/cover;box-shadow:inset 0 0 0 1.5px rgba(190,230,255,.35)}
+html[data-mode="engineer"] .pa-mini{background-image:url(/assets/img/agent-orb-orange.webp)}
 .pa-mini .pa-eye{top:42%;height:26%}
 .pa-panel__title{font-weight:700;font-size:.92rem;line-height:1.15;display:flex;flex-direction:column}
 .pa-panel__title small{font-weight:500;font-size:.68rem;color:#9fc3e8}

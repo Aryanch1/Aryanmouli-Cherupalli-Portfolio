@@ -1,0 +1,376 @@
+/* Aryan's portfolio voice agent — the liquid glass orb beside "Let's talk".
+   Self contained: injects its own styles and markup, reads the site mode
+   from <html data-mode> (designer = blue orb, engineer = orange orb),
+   asks the visitor's name first, then answers by voice and scrolls to
+   the matching section. Voice out uses /api/tts when that endpoint
+   exists (cloned voice) and falls back to the browser voice. */
+(function () {
+  'use strict';
+  try { init(); } catch (e) { /* the agent must never break the site */ }
+
+  function init() {
+    if (document.querySelector('.pa-orb')) return;
+    var cta = document.querySelector('.nav__cta');
+    var nav = document.querySelector('.nav');
+    if (!cta || !nav) return;
+
+    injectStyles();
+
+    /* ── orb in the header, hugging the left of the Let's talk button ── */
+    var wrap = document.createElement('div');
+    wrap.className = 'pa-wrap';
+    cta.parentNode.insertBefore(wrap, cta);
+    var orb = document.createElement('button');
+    orb.className = 'pa-orb';
+    orb.type = 'button';
+    orb.setAttribute('aria-label', "Talk to Aryan's assistant");
+    orb.innerHTML = '<span class="pa-orb__swirl"></span>' +
+      '<span class="pa-orb__sheen"></span>' +
+      '<span class="pa-eye pa-eye--l"></span><span class="pa-eye pa-eye--r"></span>' +
+      '<span class="pa-orb__rim"></span>';
+    wrap.appendChild(orb);
+    wrap.appendChild(cta);
+
+    /* ── panel ── */
+    var panel = document.createElement('section');
+    panel.className = 'pa-panel';
+    panel.setAttribute('aria-label', "Aryan's assistant");
+    panel.innerHTML =
+      '<header class="pa-panel__head">' +
+        '<span class="pa-mini" data-emo="Idle"><span class="pa-eye pa-eye--l"></span><span class="pa-eye pa-eye--r"></span></span>' +
+        '<span class="pa-panel__title">Aryan\u2019s Assistant<small>Ask me anything about Aryan</small></span>' +
+        '<button class="pa-panel__close" type="button" aria-label="Close assistant">\u00D7</button>' +
+      '</header>' +
+      '<div class="pa-log" role="log" aria-live="polite"></div>' +
+      '<div class="pa-chips"></div>' +
+      '<form class="pa-form">' +
+        '<button class="pa-mic" type="button" aria-label="Speak your question">' +
+          '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 19v3"/></svg>' +
+        '</button>' +
+        '<input class="pa-input" type="text" placeholder="Ask about Aryan\u2026" autocomplete="off" />' +
+        '<button class="pa-send" type="submit">Ask</button>' +
+      '</form>';
+    document.body.appendChild(panel);
+
+    var log = panel.querySelector('.pa-log');
+    var chipsBox = panel.querySelector('.pa-chips');
+    var input = panel.querySelector('.pa-input');
+    var micBtn = panel.querySelector('.pa-mic');
+    var mini = panel.querySelector('.pa-mini');
+
+    var visitorName = '';
+    var greeted = false;
+    var tourTimer = null;
+    var ttsDead = false;
+
+    /* ───────────── emotions ───────────── */
+    function setEmotion(name) {
+      orb.setAttribute('data-emo', name);
+      mini.setAttribute('data-emo', name);
+    }
+
+    /* ───────────── orb life: blink, follow, bob ───────────── */
+    var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var tx = 0, ty = 0, cx = 0, cy = 0, blink = 1, spin = 0;
+    window.addEventListener('pointermove', function (e) {
+      tx = Math.max(-1, Math.min(1, (e.clientX / window.innerWidth - 0.5) * 2.4));
+      ty = Math.max(-1, Math.min(1, (e.clientY / window.innerHeight - 0.5) * 2.4));
+    }, { passive: true });
+    (function blinkLoop() {
+      var t0 = performance.now();
+      (function step(t) {
+        var p = (t - t0) / 200; if (p > 1) p = 1;
+        blink = p < 0.5 ? 1 - p * 2 * 0.93 : 0.07 + (p - 0.5) * 2 * 0.93;
+        if (p < 1) requestAnimationFrame(step); else blink = 1;
+      })(t0);
+      var sleepy = orb.getAttribute('data-emo') === 'Sleepy';
+      setTimeout(blinkLoop, sleepy ? 900 + Math.random() * 900 : 1700 + Math.random() * 2400);
+    })();
+    var idleTimer = null;
+    function armIdle() {
+      clearTimeout(idleTimer);
+      idleTimer = setTimeout(function () { if (!panel.classList.contains('is-open')) setEmotion('Sleepy'); }, 60000);
+    }
+    window.addEventListener('pointermove', function () {
+      if (orb.getAttribute('data-emo') === 'Sleepy' && !panel.classList.contains('is-open')) setEmotion('Idle');
+      armIdle();
+    }, { passive: true });
+    armIdle();
+    (function frame() {
+      cx += (tx - cx) * 0.28; cy += (ty - cy) * 0.28; spin += 0.35;
+      var emo = orb.getAttribute('data-emo');
+      var bob = reduceMotion ? 0 : Math.sin(Date.now() / 750) * 3;
+      var bounce = emo === 'Excited' && !reduceMotion ? Math.abs(Math.sin(Date.now() / 210)) * 6 : 0;
+      orb.style.transform = 'rotateX(' + (-cy * 10) + 'deg) rotateY(' + (cx * 24) + 'deg) translateY(' + (bob - bounce) + 'px)';
+      var swirl = orb.querySelector('.pa-orb__swirl');
+      if (swirl) swirl.style.transform = 'rotate(' + (spin + cx * 40) + 'deg)';
+      var look = emo === 'Thinking' ? { x: 5, y: -6 } : { x: cx * 8, y: cy * 4.5 };
+      var s = 'translate(' + look.x + 'px,' + look.y + 'px) scaleY(' + blink + ')';
+      var wink = emo === 'Wink';
+      orb.querySelector('.pa-eye--l').style.transform = s;
+      orb.querySelector('.pa-eye--r').style.transform = 'translate(' + look.x + 'px,' + look.y + 'px) scaleY(' + (wink ? 0.07 : blink) + ')';
+      requestAnimationFrame(frame);
+    })();
+
+    /* ───────────── speech out ───────────── */
+    var currentAudio = null;
+    function speak(text, onend) {
+      stopSpeaking();
+      setEmotion('Speaking');
+      var done = function () { if (onend) onend(); };
+      if (!ttsDead && 'fetch' in window) {
+        fetch('/api/tts', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text: text })
+        }).then(function (r) {
+          if (!r.ok) throw new Error('no tts');
+          return r.blob();
+        }).then(function (blob) {
+          var url = URL.createObjectURL(blob);
+          currentAudio = new Audio(url);
+          currentAudio.onended = function () { URL.revokeObjectURL(url); done(); };
+          currentAudio.onerror = function () { synthSpeak(text, done); };
+          currentAudio.play().catch(function () { synthSpeak(text, done); });
+        }).catch(function () { ttsDead = true; synthSpeak(text, done); });
+      } else {
+        synthSpeak(text, done);
+      }
+    }
+    function synthSpeak(text, done) {
+      if (!('speechSynthesis' in window)) { done(); return; }
+      var u = new SpeechSynthesisUtterance(text);
+      u.lang = 'en-US'; u.rate = 1.02;
+      var voices = window.speechSynthesis.getVoices();
+      for (var i = 0; i < voices.length; i++) {
+        if (/en[-_]US/i.test(voices[i].lang) && /male|david|guy|christopher/i.test(voices[i].name)) { u.voice = voices[i]; break; }
+      }
+      if (!u.voice) for (var j = 0; j < voices.length; j++) if (/^en[-_]US/i.test(voices[j].lang)) { u.voice = voices[j]; break; }
+      u.onend = done; u.onerror = done;
+      window.speechSynthesis.speak(u);
+    }
+    function stopSpeaking() {
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      if (currentAudio) { try { currentAudio.pause(); } catch (e) {} currentAudio = null; }
+      clearTimeout(tourTimer);
+    }
+
+    /* ───────────── speech in ───────────── */
+    var Recog = window.SpeechRecognition || window.webkitSpeechRecognition;
+    var recog = null, listening = false;
+    if (!Recog) micBtn.style.display = 'none';
+    function listen(after) {
+      if (!Recog) { input.focus(); return; }
+      if (listening) { try { recog.stop(); } catch (e) {} return; }
+      recog = new Recog();
+      recog.lang = 'en-US'; recog.interimResults = false; recog.maxAlternatives = 1;
+      listening = true;
+      setEmotion('Listening');
+      panel.classList.add('is-listening');
+      recog.onresult = function (ev) {
+        var text = ev.results[0][0].transcript || '';
+        if (text) { addMsg('you', text); if (after) after(text); else answer(text); }
+      };
+      recog.onend = function () { listening = false; panel.classList.remove('is-listening'); if (orb.getAttribute('data-emo') === 'Listening') setEmotion('Idle'); };
+      recog.onerror = recog.onend;
+      try { recog.start(); } catch (e) { listening = false; panel.classList.remove('is-listening'); }
+    }
+
+    /* ───────────── conversation ───────────── */
+    function addMsg(who, text) {
+      var d = document.createElement('div');
+      d.className = 'pa-msg pa-msg--' + who;
+      d.textContent = text;
+      log.appendChild(d);
+      log.scrollTop = log.scrollHeight;
+    }
+    var CHIPS = ['Tell me about Aryan', 'What are his skills?', 'Show his projects', 'His experience', 'His certificates', 'How do I contact him?', 'Take the full tour'];
+    function showChips() {
+      chipsBox.innerHTML = '';
+      CHIPS.forEach(function (c) {
+        var b = document.createElement('button');
+        b.type = 'button'; b.className = 'pa-chip'; b.textContent = c;
+        b.addEventListener('click', function () { addMsg('you', c); answer(c); });
+        chipsBox.appendChild(b);
+      });
+    }
+    function scrollTo(hash) {
+      var el = document.querySelector(hash);
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    function say(text, scroll, onend) {
+      addMsg('bot', text);
+      if (scroll) scrollTo(scroll);
+      speak(text, onend);
+    }
+
+    var ANSWERS = [
+      { keys: ['tour', 'everything', 'full tour', 'show me around', 'all of it'], tour: true },
+      { keys: ['skill', 'stack', 'technolog', 'language', 'tools', 'tech'], scroll: '#stack',
+        text: 'His stack is deep on both sides. Java and Spring Boot, Python, React, TypeScript and Node.js, with GraphQL and REST APIs, PostgreSQL, MongoDB and Redis, and AWS with Docker and Kubernetes. On the AI side he works with LangChain, LangGraph, RAG and Pinecone. Let me show you the full stack.' },
+      { keys: ['project', 'work', 'built', 'build', 'apps', 'portfolio pieces'], scroll: '#work',
+        text: 'He builds constantly. Alongside his product work he has shipped a long run of full applications, from AI assistants and health tools to a social app of his own, each one live on the web. His craft chapters walk through full stack, AI and agents, and cloud and security. Scrolling to his work now.' },
+      { keys: ['experience', 'job', 'career', 'worked', 'work history', 'companies'], scroll: '#experience',
+        text: 'He has 4 years of experience. Right now he is a Full Stack Developer at CitraTek, where he shipped 3 microservices with 10 GraphQL operations and cut response times by about 30 percent with Redis. Before that, 2 years at Corematiq building Java and Spring Boot applications, and a cybersecurity internship at Palo Alto Networks where he analysed over a million security events. Here is his experience.' },
+      { keys: ['certificate', 'certification', 'certified', 'aws', 'anthropic'], scroll: '#certificates',
+        text: 'He holds 3 AWS certifications, AI Practitioner, Developer Associate and Cloud Practitioner, plus a run of Anthropic certificates on the Claude API, MCP and agent skills. 15 certificates in total. Let me show you.' },
+      { keys: ['contact', 'email', 'hire', 'reach', 'touch', 'linkedin'], scroll: '#contact',
+        text: 'You can reach Aryan at aryanmouli.ch@gmail.com, or on LinkedIn at linkedin.com/in/aryanmouli-cherupalli. He is based in the United States and open to software, backend and AI engineer roles. Taking you to the contact section.' },
+      { keys: ['education', 'study', 'degree', 'university', 'college', 'master'], scroll: '#about',
+        text: 'Aryan holds a Master\u2019s in Information Systems Technologies and Information Assurance from Wilmington University, and a Bachelor\u2019s in Electronics and Communication Engineering. He is also a published researcher in IoT systems. Scrolling to his story.' },
+      { keys: ['about', 'who', 'tell me', 'himself', 'story', 'background'], scroll: '#about',
+        text: 'Aryanmouli Cherupalli is a full stack developer and AI engineer with 4 years of experience. He turns requirements into fast, secure, production grade software, and he thinks like an attacker as well as a builder, thanks to his cybersecurity time at Palo Alto Networks. He has solved over 1200 DSA problems and ships something new almost every day. Here is his story.' },
+      { keys: ['hello', 'hi', 'hey', 'namaste'], scroll: null,
+        text: 'Hello! Lovely to meet you. Ask me about his skills, his projects, his experience, or how to contact him. Or say, take the full tour, and I will walk you through everything.' },
+      { keys: ['thank', 'thanks', 'great', 'awesome', 'nice', 'cool'], scroll: null,
+        text: 'You are very welcome. If you are hiring, his contact section is the best next step, he replies fast.' },
+      { keys: ['your name', 'who are you', 'what are you'], scroll: null,
+        text: 'I am the voice of this portfolio, Aryan\u2019s assistant. He built me so visitors could simply ask, instead of scrolling and hunting. Try asking about his projects.' }
+    ];
+
+    function findAnswer(q) {
+      var s = ' ' + q.toLowerCase() + ' ';
+      for (var i = 0; i < ANSWERS.length; i++) {
+        var a = ANSWERS[i];
+        for (var k = 0; k < a.keys.length; k++) if (s.indexOf(a.keys[k]) !== -1) return a;
+      }
+      return null;
+    }
+
+    function runTour() {
+      setEmotion('Excited');
+      var steps = [
+        { text: 'Welcome to the full tour' + (visitorName ? ', ' + visitorName : '') + '. First, who Aryan is.', scroll: '#about' },
+        { text: 'This is his stack. Java, Python, React, TypeScript, and serious AI tooling with LangChain and LangGraph.', scroll: '#stack' },
+        { text: 'His experience. CitraTek today, Corematiq before that, and Palo Alto Networks for security.', scroll: '#experience' },
+        { text: 'His work. Products and a long run of shipped applications, all live.', scroll: '#work' },
+        { text: 'His certificates. 3 AWS certifications and a full set of Anthropic ones.', scroll: '#certificates' },
+        { text: 'And finally, how to reach him. That is the tour, thank you for walking it with me.', scroll: '#contact' }
+      ];
+      var i = 0;
+      (function next() {
+        if (i >= steps.length || !panel.classList.contains('is-open')) { setEmotion('Happy'); return; }
+        var st = steps[i++];
+        say(st.text, st.scroll, function () { tourTimer = setTimeout(next, 650); });
+      })();
+    }
+
+    function answer(q) {
+      stopSpeaking();
+      setEmotion('Thinking');
+      var a = findAnswer(q);
+      setTimeout(function () {
+        if (a && a.tour) { runTour(); return; }
+        if (a) { setEmotion('Happy'); say(a.text, a.scroll); return; }
+        setEmotion('Surprised');
+        say('I can answer questions about Aryan\u2019s skills, projects, experience, certificates, education and contact details. Tap one of the suggestions below, or just ask in your own words.', null);
+        showChips();
+      }, 550);
+    }
+
+    function captureName(text) {
+      var name = text.trim();
+      var m = name.match(/(?:my name is|i am|i'm|im|this is|call me)\s+([A-Za-z][A-Za-z'’-]*)/i);
+      if (m) name = m[1];
+      else name = name.split(/\s+/)[0];
+      visitorName = name ? name.charAt(0).toUpperCase() + name.slice(1) : '';
+      setEmotion('Wink');
+      say('Lovely to meet you, ' + visitorName + '. I can show you around Aryan\u2019s work by voice. Ask me about his skills, his projects, or his experience, or say, take the full tour.', null, function () { setEmotion('Happy'); });
+      showChips();
+    }
+
+    function openPanel() {
+      panel.classList.add('is-open');
+      orb.classList.add('is-active');
+      if (!greeted) {
+        greeted = true;
+        setEmotion('Happy');
+        say('Hi, welcome to Aryan\u2019s portfolio. I am his assistant, and I can show you around by voice. Before we start, what is your name?', null, function () {
+          setEmotion('Listening');
+          listen(captureName);
+        });
+      } else {
+        input.focus();
+      }
+    }
+    function closePanel() {
+      panel.classList.remove('is-open');
+      orb.classList.remove('is-active');
+      stopSpeaking();
+      if (listening && recog) try { recog.stop(); } catch (e) {}
+      setEmotion('Idle');
+    }
+
+    orb.addEventListener('click', function () {
+      if (panel.classList.contains('is-open')) closePanel(); else openPanel();
+    });
+    panel.querySelector('.pa-panel__close').addEventListener('click', closePanel);
+    micBtn.addEventListener('click', function () {
+      if (!greeted) { openPanel(); return; }
+      listen(visitorName ? null : captureName);
+    });
+    panel.querySelector('.pa-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var v = input.value.trim();
+      if (!v) return;
+      input.value = '';
+      addMsg('you', v);
+      if (!visitorName && greeted) captureName(v); else answer(v);
+    });
+
+    /* keep the orb colour in step with the site mode */
+    new MutationObserver(function () { orb.classList.add('pa-orb--pulse'); setTimeout(function () { orb.classList.remove('pa-orb--pulse'); }, 450); })
+      .observe(document.documentElement, { attributes: true, attributeFilter: ['data-mode'] });
+  }
+
+  function injectStyles() {
+    var css = `
+.pa-wrap{display:flex;align-items:center;gap:.85rem}
+.pa-orb{position:relative;width:54px;height:54px;flex:none;border:0;padding:0;border-radius:50%;cursor:pointer;background:radial-gradient(circle at 50% 42%,#3a77bd 0%,#1d4a7d 48%,#0d2c50 82%,#123a66 100%);box-shadow:inset 0 0 20px rgba(2,12,28,.45),inset 0 0 0 2px rgba(190,230,255,.30),0 10px 22px rgba(4,16,34,.35);transform-style:preserve-3d;will-change:transform;transition:box-shadow .3s}
+html[data-mode="engineer"] .pa-orb{background:radial-gradient(circle at 50% 42%,#ffb03a 0%,#f07f13 48%,#9a4a05 82%,#c2610a 100%);box-shadow:inset 0 0 20px rgba(40,16,0,.40),inset 0 0 0 2px rgba(255,225,170,.40),0 10px 22px rgba(50,20,0,.35)}
+.pa-orb--pulse{box-shadow:0 0 0 6px rgba(140,210,255,.35),0 10px 22px rgba(4,16,34,.35)}
+.pa-orb__swirl{position:absolute;inset:7%;border-radius:50%;opacity:.45;background:conic-gradient(from 20deg,transparent 0deg,rgba(140,210,255,.32) 60deg,transparent 130deg,rgba(80,160,240,.28) 210deg,transparent 300deg,rgba(160,225,255,.25) 340deg,transparent 360deg);filter:blur(4px);pointer-events:none}
+html[data-mode="engineer"] .pa-orb__swirl{background:conic-gradient(from 20deg,transparent 0deg,rgba(255,215,140,.40) 60deg,transparent 130deg,rgba(255,160,60,.32) 210deg,transparent 300deg,rgba(255,225,170,.30) 340deg,transparent 360deg)}
+.pa-orb__sheen{position:absolute;inset:0;border-radius:50%;background:linear-gradient(128deg,rgba(255,255,255,.38) 0%,rgba(215,242,255,.10) 30%,transparent 52%);pointer-events:none}
+.pa-orb__rim{position:absolute;inset:0;border-radius:50%;box-shadow:inset 0 8px 16px rgba(200,235,255,.25),inset 0 -9px 18px rgba(160,215,255,.18),inset 9px 0 18px rgba(190,230,255,.14),inset -9px 0 18px rgba(190,230,255,.14);pointer-events:none}
+.pa-eye{position:absolute;top:44%;width:13%;height:25%;border-radius:999px;background:linear-gradient(180deg,#fff,#d8f1ff);box-shadow:0 0 12px rgba(160,220,255,.9);transform-origin:center;will-change:transform;transition:width .3s,height .3s,top .3s,border-radius .3s;pointer-events:none}
+html[data-mode="engineer"] .pa-eye{background:linear-gradient(180deg,#fff,#ffe9c9);box-shadow:0 0 12px rgba(255,205,120,.95)}
+.pa-eye--l{left:31%}.pa-eye--r{right:31%}
+.pa-orb[data-emo="Happy"] .pa-eye,.pa-mini[data-emo="Happy"] .pa-eye{height:13%;top:47%;border-radius:50% 50% 50% 50%/100% 100% 0% 0%}
+.pa-orb[data-emo="Excited"] .pa-eye,.pa-mini[data-emo="Excited"] .pa-eye{height:30%;top:41%}
+.pa-orb[data-emo="Listening"] .pa-eye,.pa-mini[data-emo="Listening"] .pa-eye{width:15%;height:29%;top:42%}
+.pa-orb[data-emo="Thinking"] .pa-eye,.pa-mini[data-emo="Thinking"] .pa-eye{height:19%;top:38%}
+.pa-orb[data-emo="Surprised"] .pa-eye,.pa-mini[data-emo="Surprised"] .pa-eye{width:17%;height:21%;top:43%;border-radius:50%}
+.pa-orb[data-emo="Sleepy"] .pa-eye,.pa-mini[data-emo="Sleepy"] .pa-eye{height:6%;top:52%}
+.pa-orb[data-emo="Speaking"] .pa-eye,.pa-mini[data-emo="Speaking"] .pa-eye{height:27%;top:43%}
+.pa-panel{position:fixed;right:1.1rem;bottom:1.1rem;z-index:200;width:min(22rem,calc(100vw - 2rem));max-height:min(32rem,calc(100svh - 7rem));display:none;flex-direction:column;border-radius:20px;background:rgba(9,14,26,.82);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(160,210,255,.22);box-shadow:0 24px 60px rgba(0,0,0,.45);color:#eaf4ff;font-family:system-ui,-apple-system,'Segoe UI',sans-serif;overflow:hidden}
+.pa-panel.is-open{display:flex}
+.pa-panel__head{display:flex;align-items:center;gap:.6rem;padding:.7rem .8rem;border-bottom:1px solid rgba(160,210,255,.14)}
+.pa-mini{position:relative;width:30px;height:30px;flex:none;border-radius:50%;background:radial-gradient(circle at 50% 42%,#3a77bd,#1d4a7d 55%,#0d2c50);box-shadow:inset 0 0 0 1.5px rgba(190,230,255,.35)}
+html[data-mode="engineer"] .pa-mini{background:radial-gradient(circle at 50% 42%,#ffb03a,#f07f13 55%,#9a4a05)}
+.pa-mini .pa-eye{top:42%;height:26%}
+.pa-panel__title{font-weight:700;font-size:.92rem;line-height:1.15;display:flex;flex-direction:column}
+.pa-panel__title small{font-weight:500;font-size:.68rem;color:#9fc3e8}
+.pa-panel__close{margin-left:auto;background:none;border:0;color:#cfe8ff;font-size:1.3rem;line-height:1;cursor:pointer;padding:.15rem .35rem}
+.pa-log{padding:.8rem;display:flex;flex-direction:column;gap:.5rem;overflow-y:auto;min-height:6rem}
+.pa-msg{max-width:86%;padding:.55rem .7rem;border-radius:14px;font-size:.85rem;line-height:1.45;white-space:pre-wrap}
+.pa-msg--bot{align-self:flex-start;background:rgba(70,130,200,.20);border:1px solid rgba(140,200,255,.16)}
+.pa-msg--you{align-self:flex-end;background:#eaf6ff;color:#0a2547}
+.pa-chips{display:flex;flex-wrap:wrap;gap:.4rem;padding:0 .8rem .6rem}
+.pa-chip{font-size:.72rem;font-weight:600;padding:.38rem .6rem;border-radius:999px;border:1px solid rgba(150,210,255,.35);background:rgba(120,180,255,.10);color:#d8efff;cursor:pointer}
+.pa-chip:hover{background:rgba(120,180,255,.22)}
+.pa-form{display:flex;gap:.45rem;padding:.6rem .7rem;border-top:1px solid rgba(160,210,255,.14)}
+.pa-input{flex:1;min-width:0;background:rgba(255,255,255,.07);border:1px solid rgba(160,210,255,.25);border-radius:999px;color:#fff;padding:.5rem .8rem;font-size:.85rem;outline:none}
+.pa-input::placeholder{color:#8fb4d8}
+.pa-mic,.pa-send{flex:none;border:0;cursor:pointer;border-radius:999px;font-weight:700}
+.pa-mic{width:2.3rem;height:2.3rem;display:grid;place-items:center;background:rgba(120,180,255,.14);color:#cfe8ff;border:1px solid rgba(160,210,255,.3)}
+.pa-panel.is-listening .pa-mic{background:#e5484d;color:#fff;border-color:#e5484d}
+.pa-send{background:#eaf6ff;color:#0a2547;padding:0 .95rem;font-size:.82rem}
+@media (max-width:820px){.pa-orb{width:44px;height:44px}}
+`;
+    var st = document.createElement('style');
+    st.id = 'pa-styles';
+    st.textContent = css;
+    document.head.appendChild(st);
+  }
+})();

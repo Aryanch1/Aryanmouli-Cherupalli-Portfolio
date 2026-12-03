@@ -625,6 +625,16 @@ html[data-mode="engineer"] .pa-mini{background-image:url(/assets/img/agent-orb-o
 @keyframes pa-wave{0%,100%{transform:translate(0,0) scale(1)}25%{transform:translate(5px,-4px) scale(1.012)}50%{transform:translate(-4px,3px) scale(1.02)}75%{transform:translate(-5px,-3px) scale(1.012)}}
 .pa-orb.is-listening{animation:pa-orbpulse 1.15s ease-in-out infinite}
 @keyframes pa-orbpulse{0%,100%{box-shadow:inset 0 0 0 2px rgba(190,230,255,.30),0 10px 22px rgba(4,16,34,.35),0 0 0 0 rgba(120,200,255,.45)}50%{box-shadow:inset 0 0 0 2px rgba(190,230,255,.30),0 10px 22px rgba(4,16,34,.35),0 0 0 10px rgba(120,200,255,0)}}
+@media (max-width:560px){
+.pa-panel{left:.6rem;right:.6rem;bottom:.6rem;width:auto;max-height:66svh;border-radius:22px}
+.pa-bubble{width:min(270px,80vw)}
+.pa-caption{bottom:.8rem;font-size:.92rem;padding:.65rem 1rem;max-width:94vw}
+.pa-siri__ring,.pa-siri__halo,.pa-siri__wave{border-width:4px}
+}
+@media (max-width:380px){
+.pa-caption{font-size:.86rem}
+.pa-msg{max-width:92%}
+}
 .pa-caption{position:fixed;left:50%;bottom:2rem;transform:translate(-50%,16px);z-index:301;max-width:min(34rem,92vw);padding:.65rem 1.05rem;border-radius:999px;background:rgba(9,14,26,.82);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(160,210,255,.28);box-shadow:0 14px 40px rgba(0,0,0,.4);color:#eaf4ff;font-family:system-ui,-apple-system,'Segoe UI',sans-serif;font-size:.92rem;line-height:1.45;text-align:center;opacity:0;pointer-events:none;transition:opacity .35s ease,transform .35s ease;cursor:pointer}
 .pa-caption.is-show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
 @media (prefers-reduced-motion: reduce){.pa-siri__ring,.pa-siri__halo{animation:none}}

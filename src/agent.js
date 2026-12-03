@@ -238,6 +238,7 @@
             setTimeout(function () { listen(after, retries - 1); }, err === 'network' ? 700 : 250);
             return;
           }
+          if (err === 'no-speech' && siriActive) { closeWithGoodbye(); return; }
           if (orb.getAttribute('data-emo') === 'Listening') setEmotion('Idle');
         };
         try { recog.start(); } catch (e) { listening = false; panel.classList.remove('is-listening'); siri.classList.remove('is-listening'); }
@@ -352,17 +353,36 @@
       ];
       var i = 0;
       (function next() {
-        if (i >= steps.length || (!siriActive && !panel.classList.contains('is-open'))) { setEmotion('Happy'); endSiriSoon(); return; }
+        if (i >= steps.length || (!siriActive && !panel.classList.contains('is-open'))) { setEmotion('Happy'); afterSpeak(); return; }
         var st = steps[i++];
         say(st.text, st.scroll, function () { tourTimer = setTimeout(next, 650); });
       })();
     }
 
+    /* after speaking an answer: in a Siri session, keep the conversation
+       alive and listen for the next question instead of shutting down */
+    var endingSession = false;
+    function afterSpeak() {
+      if (panel.classList.contains('is-open')) return;
+      if (siriActive && !endingSession) setTimeout(function () { listen(null); }, 300);
+    }
+    function closeWithGoodbye() {
+      if (!siriActive || endingSession) { endSiri(); return; }
+      endingSession = true;
+      say('I will be right here when you need me.', null, function () { endingSession = false; endSiri(); });
+    }
+
     function answer(q) {
       stopSpeaking();
+      var trimmed = q.trim().toLowerCase();
+      if (siriActive && /^(stop|bye|goodbye|good bye|thank you|thanks|thats all|that is all|done|exit|close|never mind|nevermind)\b/.test(trimmed)) {
+        setEmotion('Happy');
+        closeWithGoodbye();
+        return;
+      }
       setEmotion('Thinking');
       askAI(q, function (ai) {
-        if (ai) { setEmotion('Happy'); say(ai.answer, ai.section ? '#' + ai.section : null, function () { endSiriSoon(); }); return; }
+        if (ai) { setEmotion('Happy'); say(ai.answer, ai.section ? '#' + ai.section : null, function () { afterSpeak(); }); return; }
         localAnswer(q);
       });
     }
@@ -392,9 +412,9 @@
       var a = findAnswer(q);
       setTimeout(function () {
         if (a && a.tour) { runTour(); return; }
-        if (a) { setEmotion('Happy'); say(a.text, a.scroll, function () { endSiriSoon(); }); return; }
+        if (a) { setEmotion('Happy'); say(a.text, a.scroll, function () { afterSpeak(); }); return; }
         setEmotion('Surprised');
-        say('I can answer questions about Aryan\u2019s skills, projects, experience, certificates, education and contact details. Tap one of the suggestions below, or just ask in your own words.', null, function () { endSiriSoon(); });
+        say('I can answer questions about Aryan\u2019s skills, projects, experience, certificates, education and contact details. Just ask in your own words.', null, function () { afterSpeak(); });
         showChips();
       }, 350);
     }

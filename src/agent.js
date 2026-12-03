@@ -53,6 +53,17 @@
       '</form>';
     document.body.appendChild(panel);
 
+    /* ── Siri style listening: rainbow edge glow + caption, never blocks the page ── */
+    var siri = document.createElement('div');
+    siri.className = 'pa-siri';
+    siri.setAttribute('aria-hidden', 'true');
+    siri.innerHTML = '<span class="pa-siri__ring"></span><span class="pa-siri__halo"></span>';
+    document.body.appendChild(siri);
+    var caption = document.createElement('div');
+    caption.className = 'pa-caption';
+    caption.setAttribute('aria-live', 'polite');
+    document.body.appendChild(caption);
+
     var log = panel.querySelector('.pa-log');
     var chipsBox = panel.querySelector('.pa-chips');
     var input = panel.querySelector('.pa-input');
@@ -61,8 +72,10 @@
 
     var visitorName = '';
     var greeted = false;
+    var siriActive = false;
     var tourTimer = null;
     var ttsDead = false;
+    var captionTimer = null;
 
     /* ───────────── emotions ───────────── */
     function setEmotion(name) {
@@ -167,13 +180,18 @@
       recog.lang = 'en-US'; recog.interimResults = false; recog.maxAlternatives = 1;
       listening = true;
       setEmotion('Listening');
+      setCaption('Listening\u2026');
       panel.classList.add('is-listening');
+      siri.classList.add('is-listening');
       recog.onresult = function (ev) {
         var text = ev.results[0][0].transcript || '';
-        if (text) { addMsg('you', text); if (after) after(text); else answer(text); }
+        if (text) { addMsg('you', text); setCaption('\u201C' + text + '\u201D'); if (after) after(text); else answer(text); }
       };
-      recog.onend = function () { listening = false; panel.classList.remove('is-listening'); if (orb.getAttribute('data-emo') === 'Listening') setEmotion('Idle'); };
-      recog.onerror = recog.onend;
+      recog.onend = function () { listening = false; panel.classList.remove('is-listening'); siri.classList.remove('is-listening'); if (orb.getAttribute('data-emo') === 'Listening') setEmotion('Idle'); };
+      recog.onerror = function (ev) {
+        if (ev && (ev.error === 'not-allowed' || ev.error === 'service-not-allowed')) { endSiri(); openPanel(); }
+        recog.onend();
+      };
       try { recog.start(); } catch (e) { listening = false; panel.classList.remove('is-listening'); }
     }
 
@@ -201,6 +219,7 @@
     }
     function say(text, scroll, onend) {
       addMsg('bot', text);
+      setCaption(text);
       if (scroll) scrollTo(scroll);
       speak(text, onend);
     }
@@ -250,7 +269,7 @@
       ];
       var i = 0;
       (function next() {
-        if (i >= steps.length || !panel.classList.contains('is-open')) { setEmotion('Happy'); return; }
+        if (i >= steps.length || (!siriActive && !panel.classList.contains('is-open'))) { setEmotion('Happy'); endSiriSoon(); return; }
         var st = steps[i++];
         say(st.text, st.scroll, function () { tourTimer = setTimeout(next, 650); });
       })();
@@ -262,9 +281,9 @@
       var a = findAnswer(q);
       setTimeout(function () {
         if (a && a.tour) { runTour(); return; }
-        if (a) { setEmotion('Happy'); say(a.text, a.scroll); return; }
+        if (a) { setEmotion('Happy'); say(a.text, a.scroll, function () { endSiriSoon(); }); return; }
         setEmotion('Surprised');
-        say('I can answer questions about Aryan\u2019s skills, projects, experience, certificates, education and contact details. Tap one of the suggestions below, or just ask in your own words.', null);
+        say('I can answer questions about Aryan\u2019s skills, projects, experience, certificates, education and contact details. Tap one of the suggestions below, or just ask in your own words.', null, function () { endSiriSoon(); });
         showChips();
       }, 550);
     }
@@ -276,8 +295,47 @@
       else name = name.split(/\s+/)[0];
       visitorName = name ? name.charAt(0).toUpperCase() + name.slice(1) : '';
       setEmotion('Wink');
-      say('Lovely to meet you, ' + visitorName + '. I can show you around Aryan\u2019s work by voice. Ask me about his skills, his projects, or his experience, or say, take the full tour.', null, function () { setEmotion('Happy'); });
+      say('Lovely to meet you, ' + visitorName + '. I can show you around Aryan\u2019s work by voice. Ask me about his skills, his projects, or his experience, or say, take the full tour.', null, function () {
+        setEmotion('Happy');
+        if (siriActive) setTimeout(function () { listen(null); }, 350);
+      });
       showChips();
+    }
+
+    /* ───────────── Siri session ───────────── */
+    function setCaption(text) {
+      caption.textContent = text || '';
+      caption.classList.toggle('is-show', !!text);
+      clearTimeout(captionTimer);
+      if (text) captionTimer = setTimeout(function () { if (!siriActive) caption.classList.remove('is-show'); }, 6000);
+    }
+    function startSiri() {
+      if (!Recog) { openPanel(); return; }
+      siriActive = true;
+      siri.classList.add('is-on');
+      orb.classList.add('is-active');
+      if (!greeted) {
+        greeted = true;
+        setEmotion('Happy');
+        say('Hi, welcome to Aryan\u2019s portfolio. I am his assistant, and I can show you around by voice. Before we start, what is your name?', null, function () {
+          setEmotion('Listening');
+          listen(captureName);
+        });
+      } else {
+        listen(visitorName ? null : captureName);
+      }
+    }
+    function endSiri() {
+      siriActive = false;
+      siri.classList.remove('is-on');
+      siri.classList.remove('is-listening');
+      orb.classList.remove('is-active');
+      setCaption('');
+      if (orb.getAttribute('data-emo') === 'Listening') setEmotion('Idle');
+    }
+    function endSiriSoon() {
+      if (!siriActive) return;
+      setTimeout(function () { if (siriActive && !listening) endSiri(); }, 900);
     }
 
     function openPanel() {
@@ -298,12 +356,19 @@
       panel.classList.remove('is-open');
       orb.classList.remove('is-active');
       stopSpeaking();
+      endSiri();
       if (listening && recog) try { recog.stop(); } catch (e) {}
       setEmotion('Idle');
     }
 
     orb.addEventListener('click', function () {
-      if (panel.classList.contains('is-open')) closePanel(); else openPanel();
+      if (panel.classList.contains('is-open')) { closePanel(); return; }
+      if (siriActive) { stopSpeaking(); if (listening && recog) try { recog.stop(); } catch (e) {} endSiri(); setEmotion('Idle'); return; }
+      startSiri();
+    });
+    caption.addEventListener('click', function () { endSiri(); openPanel(); });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') { if (panel.classList.contains('is-open')) closePanel(); else if (siriActive) { stopSpeaking(); endSiri(); } }
     });
     panel.querySelector('.pa-panel__close').addEventListener('click', closePanel);
     micBtn.addEventListener('click', function () {
@@ -369,6 +434,17 @@ html[data-mode="engineer"] .pa-mini{background-image:url(/assets/img/agent-orb-o
 .pa-mic{width:2.3rem;height:2.3rem;display:grid;place-items:center;background:rgba(120,180,255,.14);color:#cfe8ff;border:1px solid rgba(160,210,255,.3)}
 .pa-panel.is-listening .pa-mic{background:#e5484d;color:#fff;border-color:#e5484d}
 .pa-send{background:#eaf6ff;color:#0a2547;padding:0 .95rem;font-size:.82rem}
+@property --pa-a{syntax:'<angle>';initial-value:0deg;inherits:false}
+.pa-siri{position:fixed;inset:0;z-index:300;pointer-events:none;opacity:0;transition:opacity .45s ease}
+.pa-siri.is-on{opacity:1}
+.pa-siri__ring,.pa-siri__halo{position:absolute;inset:0;border:5px solid transparent;background:conic-gradient(from var(--pa-a),#ff5f8f,#ff9f43,#f7e94b,#4be38a,#39c2ff,#7a5cff,#e05cff,#ff5f8f) border-box;-webkit-mask:linear-gradient(#fff 0 0) padding-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#fff 0 0) padding-box,linear-gradient(#fff 0 0);mask-composite:exclude;animation:pa-spin 9s linear infinite}
+.pa-siri__halo{filter:blur(20px);opacity:.55}
+.pa-siri.is-listening .pa-siri__ring,.pa-siri.is-listening .pa-siri__halo{animation:pa-spin 5s linear infinite,pa-pulse 1.5s ease-in-out infinite}
+@keyframes pa-spin{to{--pa-a:360deg}}
+@keyframes pa-pulse{0%,100%{opacity:1}50%{opacity:.55}}
+.pa-caption{position:fixed;left:50%;bottom:2rem;transform:translate(-50%,16px);z-index:301;max-width:min(34rem,92vw);padding:.65rem 1.05rem;border-radius:999px;background:rgba(9,14,26,.82);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(160,210,255,.28);box-shadow:0 14px 40px rgba(0,0,0,.4);color:#eaf4ff;font-family:system-ui,-apple-system,'Segoe UI',sans-serif;font-size:.92rem;line-height:1.45;text-align:center;opacity:0;pointer-events:none;transition:opacity .35s ease,transform .35s ease;cursor:pointer}
+.pa-caption.is-show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+@media (prefers-reduced-motion: reduce){.pa-siri__ring,.pa-siri__halo{animation:none}}
 @media (max-width:820px){.pa-orb{width:44px;height:44px}}
 `;
     var st = document.createElement('style');

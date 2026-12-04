@@ -428,3 +428,28 @@ html[data-mode='engineer'] .switch__thumb { transform: translateX(100%); backgro
   .hero { min-height: 0; }
   .hero__stats { display: none; }
 }
+
+/* ───────────── landscape phones: short wide screens get the compact layout ───────────── */
+@media (orientation: landscape) and (max-height: 520px) {
+  .nav { gap: 0.6rem; }
+  .nav__brand { flex: none; }
+  .nav__toggle { display: grid; place-items: center; flex: none; width: 2.6rem; height: 2.6rem; border-radius: 50%; background: rgba(8, 8, 12, 0.62); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid rgba(255, 255, 255, 0.12); }
+  .nav__toggle span { grid-area: 1 / 1; width: 1.05rem; height: 1.5px; border-radius: 2px; background: var(--ink); transition: transform 0.45s var(--ease); }
+  .nav__toggle span:first-child { transform: translateY(-3.5px); }
+  .nav__toggle span:last-child { transform: translateY(3.5px); }
+  .nav.is-open .nav__toggle span:first-child { transform: rotate(45deg); }
+  .nav.is-open .nav__toggle span:last-child { transform: rotate(-45deg); }
+  .nav__pill { position: fixed; top: calc(var(--nav-h) - 0.1rem); left: var(--pad); width: min(19rem, calc(100vw - 2 * var(--pad))); flex-direction: column; gap: 0.15rem; padding: 0.55rem; border-radius: 1.4rem; background: rgba(8, 8, 12, 0.92); border: 1px solid rgba(255, 255, 255, 0.12); box-shadow: 0 30px 60px -20px rgba(0, 0, 0, 0.8); max-width: none; overflow: visible; -webkit-mask-image: none; mask-image: none;
+    opacity: 0; visibility: hidden; transform: translateY(-0.6rem) scale(0.97); transform-origin: 1.2rem 0; transition: opacity 0.3s, transform 0.45s var(--ease), visibility 0s 0.45s; }
+  .nav.is-open .nav__pill { opacity: 1; visibility: visible; transform: none; transition: opacity 0.3s, transform 0.45s var(--ease), visibility 0s; }
+  .nav__pill a { padding: 0.9rem 1rem; font-size: 0.74rem; letter-spacing: 0.14em; }
+  .nav__contact-m { display: block; margin-top: 0.4rem; text-align: center; background: #eaf6ff; color: var(--bg) !important; font-weight: 600; }
+  .hero { height: auto; min-height: 100svh; padding-top: calc(var(--nav-h) + 1.2rem); padding-bottom: calc(var(--strip) + 3.2rem); }
+  .hero__title { font-size: clamp(1.9rem, min(4.9vw, 10vh), 3.4rem); }
+  .hero__copy { gap: 0.9rem; }
+  .craft__pin { height: auto; min-height: 100svh; }
+  .manifesto { padding-top: clamp(3rem, 10vh, 5rem); padding-bottom: clamp(2.6rem, 9vh, 4.5rem); }
+  .manifesto__lines { font-size: clamp(2.4rem, min(10.6vw, 17vh), 6rem); }
+  .card__visual { min-height: clamp(12rem, 58vh, 34rem); }
+  .phones img { max-height: 72vh; }
+}

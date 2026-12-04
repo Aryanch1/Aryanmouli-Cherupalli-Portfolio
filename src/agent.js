@@ -176,17 +176,35 @@
         synthSpeak(text, done);
       }
     }
+    var MALE_VOICE_NAMES = ['david', 'guy online', 'guy', 'christopher', 'eric', 'roger', 'jacob', 'tony', 'brian', 'matthew', 'justin', 'joey', 'james', 'george', 'daniel', 'alex', 'fred', 'tom', 'aaron', 'ryan', 'andrew', 'brandon', 'william', 'benjamin', 'henry', 'adam', 'arthur', 'albert', 'bruce', 'reed', 'steffan', 'conrad', 'eddy', 'junior', 'rocko', 'thomas', 'gordon', 'male'];
+    var FEMALE_VOICE_NAMES = ['zira', 'samantha', 'victoria', 'karen', 'moira', 'fiona', 'veena', 'susan', 'catherine', 'joanna', 'joana', 'allison', 'ava', 'emma', 'jenny', 'aria', 'michelle', 'ana', 'sara', 'clara', 'elena', 'google us english', 'female', 'kathy', 'kyoko', 'yelda', 'ting', 'sin', 'mei', 'nora', 'linda', 'heather', 'tracy', 'serena', 'kate', 'stephanie', 'jessica', 'betty', 'shelley'];
+    function pickMaleVoice() {
+      var voices = window.speechSynthesis.getVoices();
+      var en = [];
+      for (var i = 0; i < voices.length; i++) if (/^en/i.test(voices[i].lang)) en.push(voices[i]);
+      function isFemale(v) { var n = v.name.toLowerCase(); for (var k = 0; k < FEMALE_VOICE_NAMES.length; k++) if (n.indexOf(FEMALE_VOICE_NAMES[k]) !== -1) return true; return false; }
+      for (var a = 0; a < en.length; a++) {
+        var n = en[a].name.toLowerCase();
+        for (var m = 0; m < MALE_VOICE_NAMES.length; m++) if (n.indexOf(MALE_VOICE_NAMES[m]) !== -1 && !isFemale(en[a])) return en[a];
+      }
+      for (var b = 0; b < en.length; b++) if (!isFemale(en[b])) return en[b];
+      return en[0] || null;
+    }
     function synthSpeak(text, done) {
       if (!('speechSynthesis' in window)) { done(); return; }
-      var u = new SpeechSynthesisUtterance(text);
-      u.lang = 'en-US'; u.rate = 1.02;
-      var voices = window.speechSynthesis.getVoices();
-      for (var i = 0; i < voices.length; i++) {
-        if (/en[-_]US/i.test(voices[i].lang) && /male|david|guy|christopher/i.test(voices[i].name)) { u.voice = voices[i]; break; }
-      }
-      if (!u.voice) for (var j = 0; j < voices.length; j++) if (/^en[-_]US/i.test(voices[j].lang)) { u.voice = voices[j]; break; }
-      u.onend = done; u.onerror = done;
-      window.speechSynthesis.speak(u);
+      var speakNow = function () {
+        var u = new SpeechSynthesisUtterance(text);
+        u.lang = 'en-US'; u.rate = 1.02; u.pitch = 0.8;
+        var v = pickMaleVoice();
+        if (v) u.voice = v;
+        u.onend = done; u.onerror = done;
+        window.speechSynthesis.speak(u);
+      };
+      if (window.speechSynthesis.getVoices().length) { speakNow(); return; }
+      var waited = false;
+      var onVoices = function () { if (waited) return; waited = true; window.speechSynthesis.removeEventListener('voiceschanged', onVoices); speakNow(); };
+      window.speechSynthesis.addEventListener('voiceschanged', onVoices);
+      setTimeout(onVoices, 700);
     }
     function stopSpeaking() {
       if ('speechSynthesis' in window) window.speechSynthesis.cancel();

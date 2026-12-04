@@ -926,6 +926,11 @@ html[data-mode="engineer"] .pa-mini{background-image:url(/assets/img/agent-orb-o
 .pa-caption{font-size:.86rem}
 .pa-msg{max-width:92%}
 }
+@media (orientation:landscape) and (max-height:520px){
+.pa-bubble{width:min(268px,calc(100vw - 32px));font-size:.8rem;line-height:1.45;padding:.7rem 1.9rem .75rem .9rem;border-radius:16px}
+.pa-panel{max-height:88svh}
+.pa-caption{bottom:.6rem}
+}
 @media (max-width:1024px) and (pointer:coarse){
 .pa-siri__halo{filter:blur(10px)}
 .pa-siri__wave{filter:blur(4px)}

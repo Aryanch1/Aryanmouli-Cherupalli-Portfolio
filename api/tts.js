@@ -5,7 +5,8 @@
    POST { text } -> audio/wav (24 kHz, 16 bit, mono)
    The API key lives in the GEMINI_API_KEY environment variable, server side only. */
 
-const VOICE_NAME = 'Charon'; // deep male voice
+const DEFAULT_VOICE = 'Charon'; // deep male voice
+const ALLOWED_VOICES = ['Charon', 'Fenrir', 'Orus', 'Iapetus', 'Puck', 'Enceladus'];
 
 function wavHeader(dataLength, sampleRate) {
   const header = Buffer.alloc(44);
@@ -33,6 +34,7 @@ export default async function handler(req, res) {
   if (typeof body === 'string') { try { body = JSON.parse(body); } catch (e) { body = {}; } }
   const text = String((body && body.text) || '').slice(0, 900).trim();
   if (!text) { res.status(400).json({ error: 'no text' }); return; }
+  const voiceName = ALLOWED_VOICES.includes(body && body.voice) ? body.voice : DEFAULT_VOICE;
   try {
     const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=' + encodeURIComponent(key), {
       method: 'POST',
@@ -41,7 +43,7 @@ export default async function handler(req, res) {
         contents: [{ parts: [{ text }] }],
         generationConfig: {
           responseModalities: ['AUDIO'],
-          speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: VOICE_NAME } } }
+          speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName } } }
         }
       })
     });

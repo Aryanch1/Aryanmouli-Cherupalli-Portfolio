@@ -64,7 +64,7 @@
     var bubble = document.createElement('div');
     bubble.className = 'pa-bubble';
     bubble.innerHTML = '<button class="pa-bubble__close" type="button" aria-label="Dismiss">\u00D7</button>' +
-      '<strong>Welcome to Aryan\u2019s portfolio.</strong> Instead of scrolling through everything, tap the glowing orb and simply ask. I can walk you through his skills, experience and projects, and show you each one as we go.';
+      '<strong>Skip the scroll.</strong> Tap the orb and just ask me anything about Aryan. I answer out loud and take you straight there.';
     wrap.appendChild(bubble);
     var bubbleHidden = false;
     function hideBubble() { bubbleHidden = true; bubble.classList.remove('is-show'); }
@@ -846,9 +846,11 @@
   function injectStyles() {
     var css = `
 .pa-wrap{display:flex;align-items:center;gap:.85rem;position:relative}
-.pa-bubble{position:absolute;top:calc(100% + 14px);right:0;width:264px;padding:.8rem 2rem .85rem .95rem;border-radius:16px;background:rgba(9,14,26,.88);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(160,210,255,.28);box-shadow:0 18px 44px rgba(0,0,0,.42);color:#dceeff;font-family:system-ui,-apple-system,'Segoe UI',sans-serif;font-size:.8rem;line-height:1.55;text-align:left;opacity:0;transform:translateY(-6px);pointer-events:none;transition:opacity .45s ease,transform .45s ease;z-index:60}
-.pa-bubble::before{content:'';position:absolute;top:-7px;right:22px;width:13px;height:13px;background:inherit;border-left:1px solid rgba(160,210,255,.28);border-top:1px solid rgba(160,210,255,.28);transform:rotate(45deg)}
-.pa-bubble.is-show{opacity:1;transform:translateY(0);pointer-events:auto}
+.pa-bubble{position:absolute;top:calc(100% + 14px);right:0;width:264px;max-width:calc(100vw - 24px);padding:.85rem 2rem .9rem 1rem;border-radius:18px;background:linear-gradient(135deg,rgba(120,190,255,.22),rgba(40,90,180,.14) 55%,rgba(10,20,44,.20));backdrop-filter:blur(20px) saturate(160%);-webkit-backdrop-filter:blur(20px) saturate(160%);border:1px solid rgba(190,225,255,.45);box-shadow:0 18px 44px rgba(0,10,40,.38),0 0 24px rgba(80,160,255,.18),inset 0 1px 0 rgba(255,255,255,.35),inset 0 -1px 0 rgba(255,255,255,.08);color:#eaf6ff;font-family:system-ui,-apple-system,'Segoe UI',sans-serif;font-size:.82rem;line-height:1.55;text-align:left;overflow-wrap:break-word;opacity:0;transform:translateY(-6px) scale(.96);transform-origin:top right;pointer-events:none;transition:opacity .45s ease,transform .45s cubic-bezier(.2,.9,.3,1.2);z-index:60}
+.pa-bubble.is-show{animation:pa-bubbleglow 3.2s ease-in-out infinite}
+@keyframes pa-bubbleglow{0%,100%{box-shadow:0 18px 44px rgba(0,10,40,.38),0 0 18px rgba(80,160,255,.14),inset 0 1px 0 rgba(255,255,255,.35),inset 0 -1px 0 rgba(255,255,255,.08)}50%{box-shadow:0 18px 44px rgba(0,10,40,.38),0 0 32px rgba(80,160,255,.30),inset 0 1px 0 rgba(255,255,255,.35),inset 0 -1px 0 rgba(255,255,255,.08)}}
+.pa-bubble::before{content:'';position:absolute;top:-7px;right:22px;width:13px;height:13px;background:rgba(96,150,225,.28);backdrop-filter:blur(20px) saturate(160%);-webkit-backdrop-filter:blur(20px) saturate(160%);border-left:1px solid rgba(190,225,255,.45);border-top:1px solid rgba(190,225,255,.45);transform:rotate(45deg)}
+.pa-bubble.is-show{opacity:1;transform:translateY(0) scale(1);pointer-events:auto;animation:pa-bubbleglow 3.2s ease-in-out infinite}
 .pa-bubble strong{color:#fff}
 .pa-bubble__close{position:absolute;top:.3rem;right:.5rem;background:none;border:0;color:#9fc3e8;font-size:1rem;line-height:1;cursor:pointer;padding:.2rem}
 .pa-arrive{position:absolute;z-index:90;pointer-events:none;border-radius:18px;background:radial-gradient(ellipse at 50% 38%,rgba(110,190,255,.20),rgba(110,190,255,.05) 55%,transparent 75%);animation:pa-arrive 1.9s ease forwards}
@@ -914,7 +916,7 @@ html[data-mode="engineer"] .pa-mini{background-image:url(/assets/img/agent-orb-o
 @keyframes pa-orbpulse{0%,100%{box-shadow:inset 0 0 0 2px rgba(190,230,255,.30),0 10px 22px rgba(4,16,34,.35),0 0 0 0 rgba(120,200,255,.45)}50%{box-shadow:inset 0 0 0 2px rgba(190,230,255,.30),0 10px 22px rgba(4,16,34,.35),0 0 0 10px rgba(120,200,255,0)}}
 @media (max-width:560px){
 .pa-panel{left:.6rem;right:.6rem;bottom:.6rem;width:auto;max-height:66svh;border-radius:22px}
-.pa-bubble{width:min(270px,80vw)}
+.pa-bubble{width:min(300px,calc(100vw - 32px));font-size:.86rem;padding:.95rem 2.1rem 1rem 1.05rem;border-radius:20px}
 .pa-caption{bottom:.8rem;font-size:.92rem;padding:.65rem 1rem;max-width:94vw}
 .pa-siri__ring,.pa-siri__halo,.pa-siri__wave{border-width:4px}
 }

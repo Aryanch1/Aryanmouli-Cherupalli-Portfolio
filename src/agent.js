@@ -123,28 +123,52 @@
       armIdle();
     }, { passive: true });
     armIdle();
+    var skinEls = orb.querySelectorAll('.pa-skin');
+    var eyeL = orb.querySelector('.pa-eye--l');
+    var eyeR = orb.querySelector('.pa-eye--r');
     (function frame() {
+      requestAnimationFrame(frame);
+      /* no per frame work at all while the tab is in the background:
+         skipping the style writes keeps the main thread free, which
+         matters most on phones */
+      if (document.hidden) return;
       cx += (tx - cx) * 0.28; cy += (ty - cy) * 0.28; spin += 0.35;
       var emo = orb.getAttribute('data-emo');
       var bob = reduceMotion ? 0 : Math.sin(Date.now() / 750) * 3;
       var bounce = emo === 'Excited' && !reduceMotion ? Math.abs(Math.sin(Date.now() / 210)) * 6 : 0;
       orb.style.transform = 'rotateX(' + (-cy * 6) + 'deg) rotateY(' + (cx * 11) + 'deg) translateY(' + (bob - bounce) + 'px)';
-      var skins = orb.querySelectorAll('.pa-skin');
-      for (var si = 0; si < skins.length; si++) skins[si].style.transform = 'translate(' + (-cx * 3.5) + 'px,' + (-cy * 3.5) + 'px) scale(1.14)';
+      var skinT = 'translate(' + (-cx * 3.5) + 'px,' + (-cy * 3.5) + 'px) scale(1.14)';
+      for (var si = 0; si < skinEls.length; si++) skinEls[si].style.transform = skinT;
       var look = emo === 'Thinking' ? { x: 5, y: -6 } : { x: cx * 8, y: cy * 4.5 };
       var s = 'translate(' + look.x + 'px,' + look.y + 'px) scaleY(' + blink + ')';
       var wink = emo === 'Wink';
-      orb.querySelector('.pa-eye--l').style.transform = s;
-      orb.querySelector('.pa-eye--r').style.transform = 'translate(' + look.x + 'px,' + look.y + 'px) scaleY(' + (wink ? 0.07 : blink) + ')';
-      requestAnimationFrame(frame);
+      eyeL.style.transform = s;
+      eyeR.style.transform = 'translate(' + look.x + 'px,' + look.y + 'px) scaleY(' + (wink ? 0.07 : blink) + ')';
     })();
 
     /* ───────────── speech out ───────────── */
     var currentAudio = null;
     var speakGuard = null;
+    var speakToken = 0;
+    /* Split an answer into speakable chunks on sentence boundaries,
+       merging tiny fragments, so the voice can start on the first
+       sentence while the rest is still being generated. On a phone
+       this is the difference between waiting for a whole paragraph of
+       audio and hearing the first words in about a second. */
+    function splitSentences(text) {
+      var parts = [], cur = '';
+      var re = /[^.!?…]+[.!?…]+["')\]]*\s*|[^.!?…]+$/g, m;
+      while ((m = re.exec(text)) !== null) {
+        if ((cur + m[0]).length <= 200) cur += m[0];
+        else { if (cur.trim()) parts.push(cur.trim()); cur = m[0]; }
+      }
+      if (cur.trim()) parts.push(cur.trim());
+      return parts.length ? parts : [text];
+    }
     function speak(text, onend) {
       stopSpeaking();
       setEmotion('Speaking');
+      var token = ++speakToken;
       var fired = false;
       var done = function () {
         if (fired) return; fired = true;
@@ -154,10 +178,17 @@
       /* Chrome sometimes never fires the speech end event, which would
          leave the assistant talking forever and never listening. This
          timer is only a last resort backup, set well past the real
-         speaking time so it never cuts in early. */
-      var est = Math.min(26000, Math.max(2500, text.length * 98));
-      speakGuard = setTimeout(done, est + 2500);
-      if (!ttsDead && 'fetch' in window) {
+         speaking time so it never cuts in early. While a sentence
+         queue plays it is re armed per sentence from what is left. */
+      var armGuard = function (chars) {
+        clearTimeout(speakGuard);
+        var est = Math.min(40000, Math.max(3000, chars * 110));
+        speakGuard = setTimeout(function () { if (token === speakToken) done(); }, est + 2500);
+      };
+      armGuard(text.length);
+      if (ttsDead || !('fetch' in window)) { synthSpeak(text, done); return; }
+      var sentences = splitSentences(text);
+      if (sentences.length < 2) {
         fetch('/api/tts', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -166,15 +197,64 @@
           if (!r.ok) throw new Error('no tts');
           return r.blob();
         }).then(function (blob) {
+          if (token !== speakToken) return;
           var url = URL.createObjectURL(blob);
           currentAudio = new Audio(url);
           currentAudio.onended = function () { URL.revokeObjectURL(url); done(); };
           currentAudio.onerror = function () { synthSpeak(text, done); };
           currentAudio.play().catch(function () { synthSpeak(text, done); });
-        }).catch(function () { ttsDead = true; synthSpeak(text, done); });
-      } else {
-        synthSpeak(text, done);
+        }).catch(function () { if (token !== speakToken) return; ttsDead = true; synthSpeak(text, done); });
+        return;
       }
+      /* sentence queue: fetch the first two sentences at once, play
+         them back to back in order, and always keep one fetch ahead
+         of the playback so there is no gap between sentences */
+      var idx = 0, urls = {}, requested = {}, failed = false, playing = false;
+      function fetchSentence(i) {
+        requested[i] = true;
+        fetch('/api/tts', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text: sentences[i] })
+        }).then(function (r) {
+          if (!r.ok) throw new Error('no tts');
+          return r.blob();
+        }).then(function (blob) {
+          if (token !== speakToken || failed) return;
+          urls[i] = URL.createObjectURL(blob);
+          pump();
+        }).catch(function () {
+          if (token !== speakToken || failed) return;
+          failed = true; ttsDead = true;
+          /* if a sentence is already playing, the fallback picks up
+             when it ends instead of talking over it */
+          if (!playing) synthSpeak(sentences.slice(idx).join(' '), done);
+        });
+      }
+      function pump() {
+        if (token !== speakToken || failed) return;
+        if (idx >= sentences.length) { done(); return; }
+        var url = urls[idx];
+        if (!url) return; /* still generating: pump runs again when it lands */
+        delete urls[idx];
+        armGuard(sentences.slice(idx).join(' ').length);
+        var a = new Audio(url);
+        currentAudio = a;
+        playing = true;
+        a.onended = function () {
+          URL.revokeObjectURL(url);
+          playing = false;
+          if (token !== speakToken) return;
+          idx++;
+          if (failed) { synthSpeak(sentences.slice(idx).join(' '), done); return; }
+          if (idx + 1 < sentences.length && !requested[idx + 1]) fetchSentence(idx + 1);
+          pump();
+        };
+        a.onerror = function () { URL.revokeObjectURL(url); playing = false; if (token === speakToken) synthSpeak(sentences.slice(idx).join(' '), done); };
+        a.play().catch(function () { playing = false; if (token === speakToken) synthSpeak(sentences.slice(idx).join(' '), done); });
+      }
+      fetchSentence(0);
+      fetchSentence(1);
     }
     var MALE_VOICE_NAMES = ['david', 'guy online', 'guy', 'christopher', 'eric', 'roger', 'jacob', 'tony', 'brian', 'matthew', 'justin', 'joey', 'james', 'george', 'daniel', 'alex', 'fred', 'tom', 'aaron', 'ryan', 'andrew', 'brandon', 'william', 'benjamin', 'henry', 'adam', 'arthur', 'albert', 'bruce', 'reed', 'steffan', 'conrad', 'eddy', 'junior', 'rocko', 'thomas', 'gordon', 'male'];
     var FEMALE_VOICE_NAMES = ['zira', 'samantha', 'victoria', 'karen', 'moira', 'fiona', 'veena', 'susan', 'catherine', 'joanna', 'joana', 'allison', 'ava', 'emma', 'jenny', 'aria', 'michelle', 'ana', 'sara', 'clara', 'elena', 'google us english', 'female', 'kathy', 'kyoko', 'yelda', 'ting', 'sin', 'mei', 'nora', 'linda', 'heather', 'tracy', 'serena', 'kate', 'stephanie', 'jessica', 'betty', 'shelley'];
@@ -207,6 +287,7 @@
       setTimeout(onVoices, 700);
     }
     function stopSpeaking() {
+      speakToken++; /* stale sentence queue callbacks go quiet */
       if ('speechSynthesis' in window) window.speechSynthesis.cancel();
       if (currentAudio) { try { currentAudio.pause(); } catch (e) {} currentAudio = null; }
       clearTimeout(tourTimer);
@@ -340,7 +421,10 @@
       })();
     }
     function startCapture(token) {
-      navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+      /* ask the phone for help hearing: echo cancellation, noise
+         suppression and automatic gain lift quiet voices that the old
+         plain request left buried */
+      navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }).then(function (stream) {
         if (token !== listenToken) { stream.getTracks().forEach(function (t) { t.stop(); }); return; }
         recStream = stream;
         var mimes = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'];
@@ -348,6 +432,10 @@
         for (var i = 0; i < mimes.length; i++) { if (window.MediaRecorder.isTypeSupported(mimes[i])) { recMime = mimes[i]; break; } }
         try { recRecorder = recMime ? new MediaRecorder(stream, { mimeType: recMime }) : new MediaRecorder(stream); }
         catch (e) { audioPathFailed = true; stopCapture(); listenByRecog(recAfter); return; }
+        /* trust the recorder's own word for the real format: on iOS
+           Safari that is audio/mp4 whatever was asked for, and the
+           brain needs the true type or it cannot hear the recording */
+        if (recRecorder.mimeType) recMime = recRecorder.mimeType;
         recChunks = [];
         recRecorder.ondataavailable = function (ev) { if (ev.data && ev.data.size) recChunks.push(ev.data); };
         recRecorder.onstop = finishCapture;
@@ -357,21 +445,31 @@
         try {
           var AC = window.AudioContext || window.webkitAudioContext;
           recCtx = new AC();
+          /* iOS Safari often starts an AudioContext suspended, which
+             leaves the level meter reading pure silence forever and
+             the assistant apparently deaf: wake it up explicitly */
+          if (recCtx.state === 'suspended' && recCtx.resume) recCtx.resume();
           var srcNode = recCtx.createMediaStreamSource(stream);
           var analyser = recCtx.createAnalyser(); analyser.fftSize = 512;
           srcNode.connect(analyser);
           var buf = new Uint8Array(analyser.fftSize);
+          var smooth = 0;
           recVad = setInterval(function () {
             analyser.getByteTimeDomainData(buf);
             var sum = 0;
             for (var j = 0; j < buf.length; j++) { var v = (buf[j] - 128) / 128; sum += v * v; }
             var lvl = Math.sqrt(sum / buf.length);
+            /* smoothed level: soft sustained speech counts even when
+               no single sample crosses a high line, and one loud click
+               does not end the recording. The old single fixed line at
+               0.045 missed quiet voices on phones entirely. */
+            smooth = smooth * 0.6 + lvl * 0.4;
             var now = Date.now();
-            if (lvl > 0.045) { recHeard = true; recLoudAt = now; }
-            if (recHeard && now - recLoudAt > 1300) stopRecording();
+            if (lvl > 0.09 || smooth > 0.03) { recHeard = true; recLoudAt = now; }
+            if (recHeard && now - recLoudAt > 1100) stopRecording();
             else if (!recHeard && now - recStartAt > 6000) stopRecording();
             else if (now - recStartAt > 20000) stopRecording();
-          }, 120);
+          }, 100);
         } catch (e) { recVad = setTimeout(function () { stopRecording(); }, 12000); }
         try { recRecorder.start(250); } catch (e) { audioPathFailed = true; stopCapture(); listenByRecog(recAfter); }
       }).catch(function () {
@@ -823,6 +921,13 @@ html[data-mode="engineer"] .pa-mini{background-image:url(/assets/img/agent-orb-o
 @media (max-width:380px){
 .pa-caption{font-size:.86rem}
 .pa-msg{max-width:92%}
+}
+@media (max-width:1024px) and (pointer:coarse){
+.pa-siri__halo{filter:blur(10px)}
+.pa-siri__wave{filter:blur(4px)}
+.pa-siri.is-listening{animation:none}
+.pa-siri.is-listening .pa-siri__halo{animation:pa-spin 5.5s linear infinite reverse}
+.pa-siri.is-listening .pa-siri__wave{animation:pa-spin 7s linear infinite}
 }
 .pa-caption{position:fixed;left:50%;bottom:2rem;transform:translate(-50%,16px);z-index:301;max-width:min(34rem,92vw);padding:.65rem 1.05rem;border-radius:999px;background:rgba(9,14,26,.82);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(160,210,255,.28);box-shadow:0 14px 40px rgba(0,0,0,.4);color:#eaf4ff;font-family:system-ui,-apple-system,'Segoe UI',sans-serif;font-size:.92rem;line-height:1.45;text-align:center;opacity:0;pointer-events:none;transition:opacity .35s ease,transform .35s ease;cursor:pointer}
 .pa-caption.is-show{opacity:1;transform:translate(-50%,0);pointer-events:auto}

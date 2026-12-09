@@ -763,22 +763,23 @@
        The glowing edges alone show he is listening. This stays a no op
        so every existing call site is harmless. */
     function setCaption(text) {}
-    /* ───────────── Gemini Live streaming (opt in switch) ─────────────
+    /* ───────────── Gemini Live streaming (default engine) ─────────────
        The streaming engine lives in agent-live.js (window.PortfolioLive).
-       It is OFF by default until it has been verified on the live site:
-       enable it for one visit with ?voice=live in the URL, or stickily
-       with localStorage 'pa-voice-mode' = 'live' (?voice=classic forces
-       the classic path back). When live mode fails at any point, the
-       classic ears below take over the same session, so a visitor is
-       never left with a dead assistant. */
+       Live is the DEFAULT for every visitor since 2026-12-09 (Aryan's
+       decision after the phone retest passed). The classic path remains
+       as the escape hatch: ?voice=classic in the URL, or stickily with
+       localStorage 'pa-voice-mode' = 'classic' (?voice=live clears it
+       back). When live mode fails at any point, the classic ears below
+       take over the same session, so a visitor is never left with a
+       dead assistant. */
     var liveFailed = false;
     var liveLastUser = '';
     function liveWanted() {
       try {
         var q = /[?&]voice=(live|classic)\b/.exec(window.location.search || '');
         if (q) { try { localStorage.setItem('pa-voice-mode', q[1]); } catch (e) {} return q[1] === 'live'; }
-        return localStorage.getItem('pa-voice-mode') === 'live';
-      } catch (e) { return false; }
+        return localStorage.getItem('pa-voice-mode') !== 'classic';
+      } catch (e) { return true; }
     }
     function startSiri() {
       if (!liveFailed && liveWanted() && window.PortfolioLive && window.PortfolioLive.supported()) { startSiriLive(); return; }

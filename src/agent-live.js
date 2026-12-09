@@ -61,7 +61,7 @@
   function supported() {
     return !!(
       window.WebSocket &&
-      window.AudioContext &&
+      (window.AudioContext || window.webkitAudioContext) &&
       navigator.mediaDevices && navigator.mediaDevices.getUserMedia &&
       'fetch' in window
     );
@@ -98,6 +98,19 @@
     if (S && S.cb && typeof S.cb[name] === 'function') {
       try { S.cb[name](arg); } catch (e) {}
     }
+  }
+
+  /* Live failures must never vanish again: the panel log (hidden
+     while the panel is closed, so the NO SUBTITLES rule holds) and
+     the console both get the real reason. The first version of this
+     engine swallowed a fatal framing bug for exactly this reason:
+     the server sends every message as a BINARY WebSocket frame, the
+     browser default delivers those as Blob objects, and the old
+     handler's JSON.parse(Blob) threw into an empty catch, so
+     setupComplete was discarded and the session died in silence. */
+  function logLive(text) {
+    try { console.info('[live] ' + text); } catch (e) {}
+    emit('onLog', text);
   }
 
   /* ───────────── base64 for PCM chunks ───────────── */
@@ -138,8 +151,9 @@
       S.token = data.token;
       S.setup = data.setup;
       openSocket(data);
-    }).catch(function () {
+    }).catch(function (err) {
       if (!S || S.stopped) return;
+      logLive('token request failed: ' + (err && err.message ? err.message : 'network error'));
       nextModelOrFallback('token');
     });
   }
@@ -148,25 +162,46 @@
     var ws;
     try {
       ws = new WebSocket(WS_BASE + encodeURIComponent(data.token));
-    } catch (e) { nextModelOrFallback('ws'); return; }
+    } catch (e) { logLive('socket could not be created: ' + (e && e.message)); nextModelOrFallback('ws'); return; }
     S.ws = ws;
+    /* The Live API sends EVERY server message as a binary frame whose
+       payload is JSON text (verified live: setupComplete, resumption
+       updates and audio turns all arrive binary). The browser default
+       binaryType is 'blob', which hands onmessage a Blob that
+       JSON.parse cannot read; request ArrayBuffers and decode every
+       frame shape explicitly instead. */
+    try { ws.binaryType = 'arraybuffer'; } catch (e) {}
     ws.onopen = function () {
       if (!S || S.stopped || S.ws !== ws) return;
       var setup = {};
       for (var k in data.setup) setup[k] = data.setup[k];
       setup.sessionResumption = S.sessionHandle ? { handle: S.sessionHandle } : {};
-      try { ws.send(JSON.stringify({ setup: setup })); } catch (e) {}
+      try { ws.send(JSON.stringify({ setup: setup })); } catch (e) { logLive('setup send failed: ' + (e && e.message)); }
     };
     ws.onmessage = function (ev) {
       if (!S || S.stopped || S.ws !== ws) return;
-      var msg = null;
-      try { msg = JSON.parse(ev.data); } catch (e) { return; }
-      handleMessage(msg);
+      var d = ev.data;
+      if (typeof d === 'string') { handleFrame(d); return; }
+      if (d && typeof d.text === 'function') { /* Blob, if binaryType was ignored */
+        d.text().then(function (t) {
+          if (S && !S.stopped && S.ws === ws) handleFrame(t);
+        }, function () { logLive('could not read a server frame'); });
+        return;
+      }
+      if (d instanceof ArrayBuffer) {
+        try { handleFrame(new TextDecoder().decode(d)); } catch (e) { logLive('could not decode a server frame'); }
+        return;
+      }
+      logLive('ignored a server frame of unknown type');
     };
-    ws.onerror = function () { /* onclose follows and decides */ };
-    ws.onclose = function () {
+    ws.onerror = function () { logLive('socket error'); /* onclose follows and decides */ };
+    ws.onclose = function (ev) {
       if (!S || S.stopped || S.ws !== ws) return;
-      if (!S.ready) { nextModelOrFallback('closed before setup'); return; }
+      if (!S.ready) {
+        logLive('socket closed before setup completed, code ' + (ev && ev.code) + (ev && ev.reason ? ', reason: ' + ev.reason : ''));
+        nextModelOrFallback('closed before setup');
+        return;
+      }
       /* A live session dropped mid conversation (connections rotate
          roughly every 10 minutes; GoAway normally warns us first).
          One resume attempt with the stored handle and a fresh token;
@@ -193,6 +228,7 @@
   }
 
   function fail(why) {
+    logLive('live voice failed (' + why + '); the classic ears are taking over');
     var cb = S && S.cb;
     stop();
     if (cb && typeof cb.onFallback === 'function') {
@@ -201,9 +237,22 @@
   }
 
   /* ───────────── server messages ───────────── */
+  /* One decoded frame: JSON text in, parsed message out. A frame
+     that does not parse is logged with its head, never dropped
+     silently (that silence is what hid the binary framing bug). */
+  function handleFrame(text) {
+    var msg = null;
+    try { msg = JSON.parse(text); } catch (e) {
+      logLive('unparseable server frame: ' + String(text).slice(0, 120));
+      return;
+    }
+    if (msg) handleMessage(msg);
+  }
+
   function handleMessage(msg) {
     if (msg.setupComplete) {
       S.ready = true;
+      logLive('session open, setup accepted');
       emit('onReady');
       startCapture();
       if (S.kickoff) {
@@ -428,7 +477,8 @@
         scriptProcessorCapture(ctx, source);
       }
       armIdleWatch();
-    }).catch(function () {
+    }).catch(function (err) {
+      logLive('microphone unavailable: ' + (err && (err.name || err.message) ? (err.name || err.message) : 'permission denied'));
       fail('mic');
     });
   }

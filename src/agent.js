@@ -798,6 +798,7 @@
         : '(A visitor just tapped the orb on Aryan\u2019s portfolio. Greet them warmly, introduce yourself as Aryan\u2019s assistant, and ask their name.)';
       window.PortfolioLive.start({
         onReady: function () { greeted = true; },
+        onLog: function (text) { addMsg('bot', 'Live voice: ' + text); }, /* panel log only: nothing on screen during a voice session */
         onEmotion: function (name) { setEmotion(name); },
         onUserText: function (text) {
           liveLastUser = text;

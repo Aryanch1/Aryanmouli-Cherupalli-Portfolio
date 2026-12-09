@@ -429,4 +429,5 @@ async function boot() {
 
 boot();
 
+import './agent-live.js';
 import './agent.js';

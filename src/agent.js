@@ -739,12 +739,16 @@
       }, 350);
     }
 
-    function captureName(text) {
-      var name = text.trim();
+    function extractName(text) {
+      var name = String(text || '').trim();
       var m = name.match(/(?:my name is|i am|i'm|im|this is|call me)\s+([A-Za-z][A-Za-z'’-]*)/i);
       if (m) name = m[1];
       else name = name.split(/\s+/)[0];
-      visitorName = name ? name.charAt(0).toUpperCase() + name.slice(1) : '';
+      return name ? name.charAt(0).toUpperCase() + name.slice(1) : '';
+    }
+
+    function captureName(text) {
+      visitorName = extractName(text);
       setEmotion('Wink');
       say('Lovely to meet you, ' + visitorName + '. I can show you around Aryan\u2019s work by voice. Ask me about his skills, his projects, or his experience, or say, take the full tour.', null, function () {
         setEmotion('Happy');
@@ -759,7 +763,65 @@
        The glowing edges alone show he is listening. This stays a no op
        so every existing call site is harmless. */
     function setCaption(text) {}
+    /* ───────────── Gemini Live streaming (opt in switch) ─────────────
+       The streaming engine lives in agent-live.js (window.PortfolioLive).
+       It is OFF by default until it has been verified on the live site:
+       enable it for one visit with ?voice=live in the URL, or stickily
+       with localStorage 'pa-voice-mode' = 'live' (?voice=classic forces
+       the classic path back). When live mode fails at any point, the
+       classic ears below take over the same session, so a visitor is
+       never left with a dead assistant. */
+    var liveFailed = false;
+    var liveLastUser = '';
+    function liveWanted() {
+      try {
+        var q = /[?&]voice=(live|classic)\b/.exec(window.location.search || '');
+        if (q) { try { localStorage.setItem('pa-voice-mode', q[1]); } catch (e) {} return q[1] === 'live'; }
+        return localStorage.getItem('pa-voice-mode') === 'live';
+      } catch (e) { return false; }
+    }
     function startSiri() {
+      if (!liveFailed && liveWanted() && window.PortfolioLive && window.PortfolioLive.supported()) { startSiriLive(); return; }
+      startSiriClassic();
+    }
+    function startSiriLive() {
+      /* unlock mobile audio inside this tap, before anything async:
+         the playback context is created and resumed in the gesture,
+         so streamed replies play instead of starting suspended */
+      try { window.PortfolioLive.unlock(); } catch (e) {}
+      siriActive = true;
+      siri.classList.add('is-on');
+      orb.classList.add('is-active');
+      setEmotion('Thinking');
+      var kickoff = visitorName
+        ? '(The visitor, ' + visitorName + ', just tapped the orb to talk to you again. Greet them by name and ask what they would like to know about Aryan.)'
+        : '(A visitor just tapped the orb on Aryan\u2019s portfolio. Greet them warmly, introduce yourself as Aryan\u2019s assistant, and ask their name.)';
+      window.PortfolioLive.start({
+        onReady: function () { greeted = true; },
+        onEmotion: function (name) { setEmotion(name); },
+        onUserText: function (text) {
+          liveLastUser = text;
+          addMsg('you', text);
+          if (!visitorName) { var n = extractName(text); if (n) visitorName = n; }
+          var t = text.trim().toLowerCase();
+          if (/^(stop|bye|goodbye|good bye|thats all|that is all|done|exit|close)\b/.test(t)) {
+            setTimeout(function () { endSiri(); }, 3000); /* let the goodbye play */
+          }
+        },
+        onModelText: function (text) {
+          if (liveLastUser) remember(liveLastUser, text);
+          addMsg('bot', text);
+        },
+        onSection: function (section) { if (section) scrollTo('#' + section); },
+        onFallback: function () {
+          liveFailed = true;
+          if (siriActive) startSiriClassic(); /* greets or listens, as classic does */
+        },
+        onEnd: function () { endSiri(); }
+      }, { kickoff: kickoff });
+    }
+
+    function startSiriClassic() {
       if (!Recog && !canRecordAudio()) { openPanel(); return; }
       siriActive = true;
       siri.classList.add('is-on');
@@ -777,6 +839,7 @@
     }
     function endSiri() {
       listenToken++;
+      if (window.PortfolioLive) { try { window.PortfolioLive.stop(); } catch (e) {} }
       siriActive = false;
       stopCapture();
       if (recog) { try { recog.stop(); } catch (e) {} }
@@ -818,7 +881,13 @@
       hideBubble();
       if (panel.classList.contains('is-open')) { closePanel(); return; }
       if (recActive) { stopRecording(); return; }
-      if (siriActive) { stopSpeaking(); if (listening && recog) try { recog.stop(); } catch (e) {} endSiri(); setEmotion('Idle'); return; }
+      if (siriActive) {
+        /* live mode: a tap while the assistant is speaking interrupts
+           it (playback stops, the mic reopens); a tap at any other
+           time ends the session, exactly like the classic path */
+        if (window.PortfolioLive && window.PortfolioLive.isActive() && window.PortfolioLive.isSpeaking()) { window.PortfolioLive.interrupt(); return; }
+        stopSpeaking(); if (listening && recog) try { recog.stop(); } catch (e) {} endSiri(); setEmotion('Idle'); return;
+      }
       startSiri();
     });
     document.addEventListener('keydown', function (e) {
@@ -826,6 +895,12 @@
     });
     panel.querySelector('.pa-panel__close').addEventListener('click', closePanel);
     micBtn.addEventListener('click', function () {
+      if (liveWanted() && window.PortfolioLive) {
+        if (window.PortfolioLive.isActive()) { window.PortfolioLive.interrupt(); return; }
+        if (!greeted) { openPanel(); return; }
+        startSiri();
+        return;
+      }
       if (!greeted) { openPanel(); return; }
       listen(visitorName ? null : captureName, 2, true);
     });
@@ -834,6 +909,7 @@
       var v = input.value.trim();
       if (!v) return;
       input.value = '';
+      if (window.PortfolioLive && window.PortfolioLive.isActive()) endSiri(); /* typed chat takes over */
       addMsg('you', v);
       if (!visitorName && greeted) captureName(v); else answer(v);
     });

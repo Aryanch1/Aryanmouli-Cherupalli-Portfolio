@@ -288,7 +288,7 @@ function initReveals() {
 
 function initChrome() {
   gsap.to('#progress', { scaleX: 1, ease: 'none', scrollTrigger: { start: 0, end: 'max', scrub: 0.3 } });
-  $$('.nav__pill a').forEach((a) => {
+  $$('.nav__pill a[href^="#"]').forEach((a) => {
     ScrollTrigger.create({ trigger: a.getAttribute('href'), start: 'top 55%', end: 'bottom 55%', onToggle: (self) => a.classList.toggle('is-active', self.isActive) });
   });
   // phone menu: the toggle opens the dropdown under the logo; a link, Escape or a tap outside closes it
@@ -423,7 +423,7 @@ async function boot() {
   if (stage) tl.to(stage.intro, { value: 1, duration: 2.4, ease: 'power2.out' }, 0.55);
   tl.from('#heroTitle .ln > span', { yPercent: 115, duration: 1.2, stagger: 0.1 }, 1)
     .from('[data-intro]:not(.ln)', { autoAlpha: 0, y: 26, duration: 1, ease: 'power3.out', stagger: 0.08 }, 1.15)
-    .from(mqMobile.matches ? '.nav__brand, .nav__toggle' : '.nav > *', { y: -28, autoAlpha: 0, duration: 0.9, ease: 'power3.out', stagger: 0.07, clearProps: 'all' }, 1.1)
+    .from(mqMobile.matches ? '.nav__brand, .nav__toggle' : '.nav > *:not(.pa-wrap):not(.nav__book)', { y: -28, autoAlpha: 0, duration: 0.9, ease: 'power3.out', stagger: 0.07, clearProps: 'all' }, 1.1)
     .add(() => $$('[data-count]').forEach((el) => countUp(el)), 1.5);
 }
 

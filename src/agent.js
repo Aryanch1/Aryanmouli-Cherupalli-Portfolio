@@ -16,7 +16,7 @@
 
     injectStyles();
 
-    /* ── orb in the header, hugging the left of the Let's talk button ── */
+    /* ── orb in its own header slot, centered by the site stylesheet ── */
     var wrap = document.createElement('div');
     wrap.className = 'pa-wrap';
     cta.parentNode.insertBefore(wrap, cta);
@@ -30,7 +30,6 @@
       '<span class="pa-eye pa-eye--l"></span><span class="pa-eye pa-eye--r"></span>' +
       '<span class="pa-orb__rim"></span>';
     wrap.appendChild(orb);
-    wrap.appendChild(cta);
 
     /* ── panel ── */
     var panel = document.createElement('section');
@@ -936,7 +935,7 @@
 .pa-arrive{position:absolute;z-index:90;pointer-events:none;border-radius:18px;background:radial-gradient(ellipse at 50% 38%,rgba(110,190,255,.20),rgba(110,190,255,.05) 55%,transparent 75%);animation:pa-arrive 1.9s ease forwards}
 html[data-mode="engineer"] .pa-arrive{background:radial-gradient(ellipse at 50% 38%,rgba(255,170,60,.20),rgba(255,170,60,.05) 55%,transparent 75%)}
 @keyframes pa-arrive{0%{opacity:0}18%{opacity:1}70%{opacity:1}100%{opacity:0}}
-.pa-orb{position:relative;width:54px;height:54px;flex:none;border:0;padding:0;border-radius:50%;cursor:pointer;overflow:hidden;background:#0d2c50;box-shadow:inset 0 0 0 2px rgba(190,230,255,.30),0 10px 22px rgba(4,16,34,.35);transform-style:preserve-3d;will-change:transform;transition:box-shadow .3s}
+.pa-orb{position:relative;width:clamp(44px,4vw,54px);height:clamp(44px,4vw,54px);flex:none;border:0;padding:0;border-radius:50%;cursor:pointer;overflow:hidden;background:#0d2c50;box-shadow:inset 0 0 0 2px rgba(190,230,255,.30),0 10px 22px rgba(4,16,34,.35);transform-style:preserve-3d;will-change:transform;transition:box-shadow .3s}
 .pa-skin{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%;pointer-events:none;will-change:transform;transition:opacity .55s ease}
 .pa-skin--orange{opacity:0}
 html[data-mode="engineer"] .pa-skin--blue{opacity:0}

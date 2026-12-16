@@ -321,9 +321,7 @@
 <section class="case-studies" id="case-studies" aria-label="Case studies">
   <style>
     .case-studies{max-width:1080px;margin:0 auto;padding:96px 24px;color:#f4f6fb;font-family:inherit}
-    .case-studies .cs-kicker{letter-spacing:.22em;text-transform:uppercase;font-size:12px;color:#8ab4ff;margin:0 0 14px}
-    .case-studies h2{font-size:clamp(32px,5vw,52px);line-height:1.08;margin:0 0 18px;font-weight:800}
-    .case-studies .cs-intro{color:#b9c2d6;font-size:18px;line-height:1.65;max-width:720px;margin:0 0 48px}
+    .case-studies .cs-intro{color:#b9c2d6;font-size:18px;line-height:1.65;max-width:720px;margin:0}
     .case-studies .cs-card{background:linear-gradient(160deg,rgba(255,255,255,.07),rgba(255,255,255,.02));border:1px solid rgba(255,255,255,.12);border-radius:28px;padding:40px;margin:0 0 28px;box-shadow:0 24px 60px rgba(0,0,0,.35)}
     .case-studies .cs-tag{display:inline-block;padding:6px 14px;border-radius:999px;background:rgba(138,180,255,.14);color:#a9c6ff;font-size:12px;letter-spacing:.14em;text-transform:uppercase;margin:0 0 18px}
     .case-studies h3{font-size:clamp(24px,3.4vw,36px);line-height:1.15;margin:0 0 20px;font-weight:800}
@@ -338,9 +336,11 @@
     @media(max-width:640px){.case-studies .cs-card{padding:28px 22px}}
   </style>
 
-  <p class="cs-kicker">Deep work</p>
-  <h2>Three builds. Three decisions that mattered.</h2>
-  <p class="cs-intro">Cards show range. Case studies show judgment. These are the builds I would walk any hiring manager through, decision by decision.</p>
+  <header class="section-head">
+    <p class="label" data-reveal>Deep work</p>
+    <h2 data-split>Three builds. <em>Three decisions that mattered.</em></h2>
+    <p class="cs-intro">Cards show range. Case studies show judgment. These are the builds I would walk any hiring manager through, decision by decision.</p>
+  </header>
 
   <article class="cs-card">
     <span class="cs-tag">Mini LLM</span>
@@ -444,9 +444,7 @@
 <section class="writing" id="writing" aria-label="Articles">
   <style>
     .writing{max-width:1080px;margin:0 auto;padding:96px 24px;color:#f4f6fb;font-family:inherit}
-    .writing .wr-kicker{letter-spacing:.22em;text-transform:uppercase;font-size:12px;color:#8ab4ff;margin:0 0 14px}
-    .writing h2{font-size:clamp(32px,5vw,52px);line-height:1.08;margin:0 0 18px;font-weight:800}
-    .writing .wr-intro{color:#b9c2d6;font-size:18px;line-height:1.65;max-width:720px;margin:0 0 48px}
+    .writing .wr-intro{color:#b9c2d6;font-size:18px;line-height:1.65;max-width:720px;margin:0}
     .writing .wr-list{display:grid;gap:18px}
     .writing .wr-item{display:block;background:linear-gradient(160deg,rgba(255,255,255,.07),rgba(255,255,255,.02));border:1px solid rgba(255,255,255,.12);border-radius:24px;padding:30px 34px;text-decoration:none;transition:transform .25s ease,border-color .25s ease}
     .writing .wr-item:hover{transform:translateY(-3px);border-color:rgba(138,180,255,.55)}
@@ -461,9 +459,11 @@
     @media(max-width:640px){.writing .wr-item{padding:24px 22px}}
   </style>
 
-  <p class="wr-kicker">Articles</p>
-  <h2>I build in public. Then I write down what it taught me.</h2>
-  <p class="wr-intro">Every app ships with its story. The decisions, the mistakes, the lesson. Read the latest from the builder journey.</p>
+  <header class="section-head">
+    <p class="label" data-reveal>Articles</p>
+    <h2 data-split>I build in public. <em>Then I write down what it taught me.</em></h2>
+    <p class="wr-intro">Every app ships with its story. The decisions, the mistakes, the lesson. Read the latest from the builder journey.</p>
+  </header>
 
   <div class="wr-list" id="wrList">
     <a class="wr-item" href="https://medium.com/@aryanmouli.ch/your-street-already-owns-everything-you-need-49ffd82e36f7" target="_blank" rel="noopener">

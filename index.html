@@ -449,6 +449,8 @@
     .writing .wr-intro{color:#b9c2d6;font-size:18px;line-height:1.65;max-width:720px;margin:0}
     .writing .wr-list{display:grid;gap:18px}
     .writing .wr-group-head{margin:64px 0 28px;gap:.8rem}
+    .writing .wr-group-title{font-size:clamp(2.6rem,6vw,5.4rem)}
+    .writing .wr-platform-label{font-size:clamp(1rem,3.8vw,1.25rem);font-weight:800;letter-spacing:.18em;color:#eaf2ff;text-shadow:0 0 18px rgba(138,180,255,.45)}
     .writing .wr-item{display:block;background:linear-gradient(160deg,rgba(255,255,255,.07),rgba(255,255,255,.02));border:1px solid rgba(255,255,255,.12);border-radius:24px;padding:30px 34px;text-decoration:none;transition:transform .25s ease,border-color .25s ease}
     .writing .wr-item:hover{transform:translateY(-3px);border-color:rgba(138,180,255,.55)}
     .writing .wr-meta{margin:0 0 12px}
@@ -470,7 +472,8 @@
   </header>
 
   <header class="section-head wr-group-head">
-    <h2 data-split>Medium <em>articles.</em></h2>
+    <p class="label wr-platform-label" data-reveal>On Medium</p>
+    <h2 class="wr-group-title" data-split>Builder <em>stories.</em></h2>
   </header>
   <div class="wr-list" id="wrList">
     <a class="wr-item" href="https://medium.com/@aryanmouli.ch/your-street-already-owns-everything-you-need-49ffd82e36f7" data-pubdate="2026-12-15T18:40:22Z" target="_blank" rel="noopener">
@@ -497,7 +500,8 @@
   </div>
 
   <header class="section-head wr-group-head">
-    <h2 data-split>Substack <em>articles.</em></h2>
+    <p class="label wr-platform-label" data-reveal>On Substack</p>
+    <h2 class="wr-group-title" data-split>Breaking <em>stories.</em></h2>
   </header>
   <div class="wr-list" id="wrSubstackList">
     <a class="wr-item" href="https://aryanmouli.substack.com/p/a-chinese-lab-just-locked-away-the" data-pubdate="2026-12-15T23:38:49Z" target="_blank" rel="noopener">

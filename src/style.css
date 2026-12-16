@@ -459,13 +459,15 @@ html[data-mode='engineer'] .switch__thumb { transform: translateX(100%); backgro
 .nav { justify-content: flex-start; gap: clamp(0.55rem, 1.1vw, 1rem); }
 .nav__brand { flex: none; }
 .nav__pill { margin-right: auto; min-width: 0; }
-.pa-wrap {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
+/* The bot always stays in the middle of the header, at every width.
+   !important because agent.js injects its own .pa-wrap styles at runtime. */
+.nav > .pa-wrap {
+  position: absolute !important;
+  left: 50% !important;
+  top: 50% !important;
+  transform: translate(-50%, -50%) !important;
   z-index: 2;
-  margin: 0;
+  margin: 0 !important;
 }
 .nav__cta { flex: none; margin-left: auto; }
 @media (max-width: 1360px) {

@@ -282,6 +282,40 @@
       </div>
     </section>
 
+    <!-- ───────────── EXPERIENCE ───────────── -->
+    <section class="exp" id="experience">
+      <header class="section-head">
+        <p class="label" data-reveal>(04) Experience</p>
+        <h2 data-split>Where I have <em>shipped.</em></h2>
+      </header>
+      <div class="exp__list">
+        <article class="role" data-reveal>
+          <p class="role__when">Jun 2025 — Present<br />Tampa, Florida</p>
+          <div><h3>Full-Stack Developer</h3><p class="role__org">Citratek Inc.</p><ul><li>Built and maintained 3 Node.js and TypeScript microservices exposing 10 GraphQL queries and mutations, with OAuth2, RBAC and secure coding aligned to the OWASP Top 10.</li><li>Added Redis caching and tuned MongoDB and DynamoDB data access, cutting average response time by about 30%.</li><li>Deployed services on AWS (Lambda, S3, API Gateway, SQS) with Docker, GitHub Actions and CI/CD, cutting deployment time by about 40%.</li><li>Built an AI semantic search feature with Python, RAG, LangChain and Pinecone over 5K+ documents.</li><li>Wrote integration tests with Jest (about 60% coverage) and tracked sprint work in Jira.</li><li>Hardened every service with input validation, HTTPS and CORS rules, and took part in code reviews before changes shipped.</li><li>Worked across the whole stack, from API design and data access to cloud deployment and monitoring of the running services.</li></ul></div>
+        </article>
+        <article class="role" data-reveal>
+          <p class="role__when">Jan 2021 — Feb 2023<br />Hyderabad, India</p>
+          <div><h3>Junior Software Developer</h3><p class="role__org">Corematiq Inc.</p><ul><li>Developed and maintained 4 web application modules with Java, Spring Boot, JavaScript, HTML5 and CSS3, under senior developer guidance.</li><li>Built and integrated 6 REST APIs with Spring Boot, connected them to React.js front-end components and tested endpoints with Postman.</li><li>Optimised SQL queries and supported schema design for 3 PostgreSQL tables, improving data retrieval time by about 20%.</li><li>Implemented JWT authentication for secure login and session management across 2 internal web applications.</li><li>Supported the SDLC from requirements gathering through to deployment.</li><li>Collaborated in Agile sprints, daily standups and code reviews with Git, wrote unit tests, fixed 20+ bugs and maintained technical documentation.</li></ul></div>
+        </article>
+        <article class="role" data-reveal>
+          <p class="role__when">Oct 2021 — Dec 2021<br />Hyderabad, India</p>
+          <div><h3>Cybersecurity Analyst Intern</h3><p class="role__org">Palo Alto Networks · Virtual internship through Vignana Bharathi Institute of Technology (VBIT)</p><ul><li>Ran vulnerability assessments and penetration tests with Metasploit on 5 applications and network systems, with 25% of findings rated high or critical.</li><li>Documented every finding with remediation steps aligned with the OWASP Top 10.</li><li>Monitored and analysed 1M+ security events with Wireshark and system logs, covering log analysis, threat detection and root cause analysis, and escalated 35% as confirmed incidents.</li><li>Reviewed authentication and access controls (JWT, OAuth2, RBAC) and verified HTTPS and CORS configurations as part of network security and risk assessment.</li><li>Recommended secure coding fixes for 8 issues, with 75% of reported vulnerabilities remediated by the end of the internship.</li></ul></div>
+        </article>
+        <article class="role" data-reveal>
+          <p class="role__when">2023 — 2025<br />USA</p>
+          <div><h3>Master’s, Information Systems Technologies</h3><p class="role__org">Wilmington University · Grade 3.8</p><ul><li>Postgraduate study in information systems, completed while building AI and full-stack projects such as BridgeAI, EduFriend and the Smart Hotel Reservation Agent.</li></ul></div>
+        </article>
+        <article class="role" data-reveal>
+          <p class="role__when">Hyderabad, India</p>
+          <div><h3>Bachelor’s, Electronics &amp; Communication Engineering</h3><p class="role__org">Vignana Bharathi Institute of Technology · Grade 3.75</p><ul><li>Engineering foundation in electronics and communication systems before moving into software development.</li><li>Co-authored a research paper on a LoRa-based smart irrigation system, published in the International Journal of Innovative Science and Research Technology (IJISRT), and built a solar-powered smart street light as a mini-project. See Projects.</li></ul></div>
+        </article>
+        <article class="role" data-reveal>
+          <p class="role__when">Certifications<br />&amp; achievements</p>
+          <div><h3>Certified &amp; practised</h3><p class="role__org">AWS · Anthropic · DSA</p><ul><li>AWS Certified: AI Practitioner (AIF-C01), Cloud Practitioner (CLF-C02) and Developer Associate (DVA-C02).</li><li>10+ Anthropic certifications, including AI Fluency, Model Context Protocol (Introduction and Advanced), Claude with Google Vertex AI, Claude Code 101, Claude Code in Action, Claude Platform 101, Agent Skills and Subagents.</li><li>Solved 1,355+ data structures and algorithms problems across LeetCode and GeeksforGeeks.</li></ul></div>
+        </article>
+      </div>
+    </section>
+
     <!-- ───────────── CASE STUDIES ───────────── -->
 <!-- Case studies section. Drop into the portfolio page where deep work belongs. -->
 <section class="case-studies" id="case-studies" aria-label="Case studies">
@@ -299,8 +333,8 @@
     .case-studies .cs-stat{background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.1);border-radius:18px;padding:16px 20px;min-width:150px}
     .case-studies .cs-stat strong{display:block;font-size:24px;color:#fff}
     .case-studies .cs-stat span{font-size:13px;color:#9fb0cc}
-    .case-studies .cs-link{display:inline-block;margin-top:26px;padding:14px 26px;border-radius:999px;background:#f4f6fb;color:#0b1020;font-weight:700;text-decoration:none}
-    .case-studies .cs-link:hover{background:#cfe0ff}
+    .case-studies .cs-link{display:inline-flex;align-items:center;gap:.7rem;margin-top:26px;padding:.95em 1.5em;border-radius:999px;background:rgba(8,8,12,.62);border:1px solid var(--line);color:var(--ink);font:600 .74rem var(--f-mono);letter-spacing:.12em;text-transform:uppercase;text-decoration:none;transition:border-color .3s,color .3s,background-color .3s}
+    .case-studies .cs-link:hover{border-color:var(--accent);color:var(--accent);background:rgba(8,8,12,.85)}
     @media(max-width:640px){.case-studies .cs-card{padding:28px 22px}}
   </style>
 
@@ -361,6 +395,49 @@
     <a class="cs-link" href="https://lendloop-three-peach.vercel.app" target="_blank" rel="noopener">Open LendLoop</a>
   </article>
 </section>
+
+    <!-- ───────────── CERTIFICATES ───────────── -->
+    <section class="certs" id="certificates">
+      <header class="section-head">
+        <p class="label" data-reveal>(05) Certificates</p>
+        <h2 data-split>Verified <em>credentials.</em></h2>
+      </header>
+      <div class="certs__group" data-reveal>
+        <h3 class="certs__title"><i></i>AWS · 3 certifications</h3>
+        <div class="certs__grid certs__grid--badge">
+          <a class="cert cert--badge" href="certificates/aws/ai-practitioner.pdf" target="_blank" rel="noopener" data-cursor="Open"><span class="cert__img"><img src="/certificates/aws/ai-practitioner.webp" alt="AWS Certified AI Practitioner certificate" loading="lazy" /></span><b>AWS Certified AI Practitioner</b><em>AIF-C01 · Open certificate ↗</em></a>
+          <a class="cert cert--badge" href="certificates/aws/cloud-practitioner.pdf" target="_blank" rel="noopener" data-cursor="Open"><span class="cert__img"><img src="/certificates/aws/cloud-practitioner.webp" alt="AWS Certified Cloud Practitioner certificate" loading="lazy" /></span><b>AWS Certified Cloud Practitioner</b><em>CLF-C02 · Open certificate ↗</em></a>
+          <a class="cert cert--badge" href="certificates/aws/developer-associate.pdf" target="_blank" rel="noopener" data-cursor="Open"><span class="cert__img"><img src="/certificates/aws/developer-associate.webp" alt="AWS Certified Developer – Associate certificate" loading="lazy" /></span><b>AWS Certified Developer – Associate</b><em>DVA-C02 · Open certificate ↗</em></a>
+        </div>
+      </div>
+      <div class="certs__group" data-reveal>
+        <h3 class="certs__title"><i></i>Anthropic Education · 12 certificates</h3>
+        <div class="certs__grid">
+          <a class="cert" href="certificates/anthropic/ai-fluency-frameworks.pdf" target="_blank" rel="noopener" data-cursor="Open"><span class="cert__img"><img src="/certificates/anthropic/ai-fluency-frameworks.webp" alt="AI Fluency: Frameworks & Foundations certificate" loading="lazy" /></span><b>AI Fluency: Frameworks &amp; Foundations</b><em>Open certificate ↗</em></a>
+          <a class="cert" href="certificates/anthropic/ai-fluency-capabilities.pdf" target="_blank" rel="noopener" data-cursor="Open"><span class="cert__img"><img src="/certificates/anthropic/ai-fluency-capabilities.webp" alt="AI Fluency: AI Capabilities & Limitations certificate" loading="lazy" /></span><b>AI Fluency: AI Capabilities &amp; Limitations</b><em>Open certificate ↗</em></a>
+          <a class="cert" href="certificates/anthropic/claude-code-101.pdf" target="_blank" rel="noopener" data-cursor="Open"><span class="cert__img"><img src="/certificates/anthropic/claude-code-101.webp" alt="Claude Code 101 certificate" loading="lazy" /></span><b>Claude Code 101</b><em>Open certificate ↗</em></a>
+          <a class="cert" href="certificates/anthropic/claude-code-in-action.pdf" target="_blank" rel="noopener" data-cursor="Open"><span class="cert__img"><img src="/certificates/anthropic/claude-code-in-action.webp" alt="Claude Code in Action certificate" loading="lazy" /></span><b>Claude Code in Action</b><em>Open certificate ↗</em></a>
+          <a class="cert" href="certificates/anthropic/claude-platform-101.pdf" target="_blank" rel="noopener" data-cursor="Open"><span class="cert__img"><img src="/certificates/anthropic/claude-platform-101.webp" alt="Claude Platform 101 certificate" loading="lazy" /></span><b>Claude Platform 101</b><em>Open certificate ↗</em></a>
+          <a class="cert" href="certificates/anthropic/claude-vertex-ai.pdf" target="_blank" rel="noopener" data-cursor="Open"><span class="cert__img"><img src="/certificates/anthropic/claude-vertex-ai.webp" alt="Claude with Google Vertex AI certificate" loading="lazy" /></span><b>Claude with Google Vertex AI</b><em>Open certificate ↗</em></a>
+          <a class="cert" href="certificates/anthropic/claude-api.pdf" target="_blank" rel="noopener" data-cursor="Open"><span class="cert__img"><img src="/certificates/anthropic/claude-api.webp" alt="Claude with the Anthropic API certificate" loading="lazy" /></span><b>Claude with the Anthropic API</b><em>Open certificate ↗</em></a>
+          <a class="cert" href="certificates/anthropic/agent-skills.pdf" target="_blank" rel="noopener" data-cursor="Open"><span class="cert__img"><img src="/certificates/anthropic/agent-skills.webp" alt="Introduction to Agent Skills certificate" loading="lazy" /></span><b>Introduction to Agent Skills</b><em>Open certificate ↗</em></a>
+          <a class="cert" href="certificates/anthropic/claude-cowork.pdf" target="_blank" rel="noopener" data-cursor="Open"><span class="cert__img"><img src="/certificates/anthropic/claude-cowork.webp" alt="Introduction to Claude Cowork certificate" loading="lazy" /></span><b>Introduction to Claude Cowork</b><em>Open certificate ↗</em></a>
+          <a class="cert" href="certificates/anthropic/mcp-intro.pdf" target="_blank" rel="noopener" data-cursor="Open"><span class="cert__img"><img src="/certificates/anthropic/mcp-intro.webp" alt="Introduction to Model Context Protocol certificate" loading="lazy" /></span><b>Introduction to Model Context Protocol</b><em>Open certificate ↗</em></a>
+          <a class="cert" href="certificates/anthropic/mcp-advanced.pdf" target="_blank" rel="noopener" data-cursor="Open"><span class="cert__img"><img src="/certificates/anthropic/mcp-advanced.webp" alt="Model Context Protocol: Advanced Topics certificate" loading="lazy" /></span><b>Model Context Protocol: Advanced Topics</b><em>Open certificate ↗</em></a>
+          <a class="cert" href="certificates/anthropic/subagents.pdf" target="_blank" rel="noopener" data-cursor="Open"><span class="cert__img"><img src="/certificates/anthropic/subagents.webp" alt="Introduction to Subagents certificate" loading="lazy" /></span><b>Introduction to Subagents</b><em>Open certificate ↗</em></a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ───────────── STACK ───────────── -->
+    <section class="stack" id="stack">
+      <header class="section-head">
+        <p class="label" data-reveal>(06) Stack</p>
+        <h2 data-split>Everything I <em>build with.</em></h2>
+      </header>
+      <div class="ring" id="ring" aria-hidden="true"><div class="ring__spin" id="ringSpin"></div></div>
+      <div class="stack__groups" id="stackGroups"></div>
+    </section>
 
     <!-- ───────────── WRITING ───────────── -->
 <!-- Writing section. Drop into the portfolio page after the work or case studies. -->
@@ -492,93 +569,16 @@
         });
     }
 
-    tryAllOrigins()
+    tryRss2Json()
       .then(function (stories) {
         if (!stories.length) throw new Error('empty feed');
         render(stories);
       })
       .catch(function () {
-        return tryRss2Json().then(render).catch(function () { /* keep fallback cards */ });
+        return tryAllOrigins().then(render).catch(function () { /* keep fallback cards */ });
       });
   })();
 </script>
-
-    <!-- ───────────── EXPERIENCE ───────────── -->
-    <section class="exp" id="experience">
-      <header class="section-head">
-        <p class="label" data-reveal>(04) Experience</p>
-        <h2 data-split>Where I have <em>shipped.</em></h2>
-      </header>
-      <div class="exp__list">
-        <article class="role" data-reveal>
-          <p class="role__when">Jun 2025 — Present<br />Tampa, Florida</p>
-          <div><h3>Full-Stack Developer</h3><p class="role__org">Citratek Inc.</p><ul><li>Built and maintained 3 Node.js and TypeScript microservices exposing 10 GraphQL queries and mutations, with OAuth2, RBAC and secure coding aligned to the OWASP Top 10.</li><li>Added Redis caching and tuned MongoDB and DynamoDB data access, cutting average response time by about 30%.</li><li>Deployed services on AWS (Lambda, S3, API Gateway, SQS) with Docker, GitHub Actions and CI/CD, cutting deployment time by about 40%.</li><li>Built an AI semantic search feature with Python, RAG, LangChain and Pinecone over 5K+ documents.</li><li>Wrote integration tests with Jest (about 60% coverage) and tracked sprint work in Jira.</li><li>Hardened every service with input validation, HTTPS and CORS rules, and took part in code reviews before changes shipped.</li><li>Worked across the whole stack, from API design and data access to cloud deployment and monitoring of the running services.</li></ul></div>
-        </article>
-        <article class="role" data-reveal>
-          <p class="role__when">Jan 2021 — Feb 2023<br />Hyderabad, India</p>
-          <div><h3>Junior Software Developer</h3><p class="role__org">Corematiq Inc.</p><ul><li>Developed and maintained 4 web application modules with Java, Spring Boot, JavaScript, HTML5 and CSS3, under senior developer guidance.</li><li>Built and integrated 6 REST APIs with Spring Boot, connected them to React.js front-end components and tested endpoints with Postman.</li><li>Optimised SQL queries and supported schema design for 3 PostgreSQL tables, improving data retrieval time by about 20%.</li><li>Implemented JWT authentication for secure login and session management across 2 internal web applications.</li><li>Supported the SDLC from requirements gathering through to deployment.</li><li>Collaborated in Agile sprints, daily standups and code reviews with Git, wrote unit tests, fixed 20+ bugs and maintained technical documentation.</li></ul></div>
-        </article>
-        <article class="role" data-reveal>
-          <p class="role__when">Oct 2021 — Dec 2021<br />Hyderabad, India</p>
-          <div><h3>Cybersecurity Analyst Intern</h3><p class="role__org">Palo Alto Networks · Virtual internship through Vignana Bharathi Institute of Technology (VBIT)</p><ul><li>Ran vulnerability assessments and penetration tests with Metasploit on 5 applications and network systems, with 25% of findings rated high or critical.</li><li>Documented every finding with remediation steps aligned with the OWASP Top 10.</li><li>Monitored and analysed 1M+ security events with Wireshark and system logs, covering log analysis, threat detection and root cause analysis, and escalated 35% as confirmed incidents.</li><li>Reviewed authentication and access controls (JWT, OAuth2, RBAC) and verified HTTPS and CORS configurations as part of network security and risk assessment.</li><li>Recommended secure coding fixes for 8 issues, with 75% of reported vulnerabilities remediated by the end of the internship.</li></ul></div>
-        </article>
-        <article class="role" data-reveal>
-          <p class="role__when">2023 — 2025<br />USA</p>
-          <div><h3>Master’s, Information Systems Technologies</h3><p class="role__org">Wilmington University · Grade 3.8</p><ul><li>Postgraduate study in information systems, completed while building AI and full-stack projects such as BridgeAI, EduFriend and the Smart Hotel Reservation Agent.</li></ul></div>
-        </article>
-        <article class="role" data-reveal>
-          <p class="role__when">Hyderabad, India</p>
-          <div><h3>Bachelor’s, Electronics &amp; Communication Engineering</h3><p class="role__org">Vignana Bharathi Institute of Technology · Grade 3.75</p><ul><li>Engineering foundation in electronics and communication systems before moving into software development.</li><li>Co-authored a research paper on a LoRa-based smart irrigation system, published in the International Journal of Innovative Science and Research Technology (IJISRT), and built a solar-powered smart street light as a mini-project. See Projects.</li></ul></div>
-        </article>
-        <article class="role" data-reveal>
-          <p class="role__when">Certifications<br />&amp; achievements</p>
-          <div><h3>Certified &amp; practised</h3><p class="role__org">AWS · Anthropic · DSA</p><ul><li>AWS Certified: AI Practitioner (AIF-C01), Cloud Practitioner (CLF-C02) and Developer Associate (DVA-C02).</li><li>10+ Anthropic certifications, including AI Fluency, Model Context Protocol (Introduction and Advanced), Claude with Google Vertex AI, Claude Code 101, Claude Code in Action, Claude Platform 101, Agent Skills and Subagents.</li><li>Solved 1,355+ data structures and algorithms problems across LeetCode and GeeksforGeeks.</li></ul></div>
-        </article>
-      </div>
-    </section>
-
-    <!-- ───────────── CERTIFICATES ───────────── -->
-    <section class="certs" id="certificates">
-      <header class="section-head">
-        <p class="label" data-reveal>(05) Certificates</p>
-        <h2 data-split>Verified <em>credentials.</em></h2>
-      </header>
-      <div class="certs__group" data-reveal>
-        <h3 class="certs__title"><i></i>AWS · 3 certifications</h3>
-        <div class="certs__grid certs__grid--badge">
-          <a class="cert cert--badge" href="certificates/aws/ai-practitioner.pdf" target="_blank" rel="noopener" data-cursor="Open"><span class="cert__img"><img src="/certificates/aws/ai-practitioner.webp" alt="AWS Certified AI Practitioner certificate" loading="lazy" /></span><b>AWS Certified AI Practitioner</b><em>AIF-C01 · Open certificate ↗</em></a>
-          <a class="cert cert--badge" href="certificates/aws/cloud-practitioner.pdf" target="_blank" rel="noopener" data-cursor="Open"><span class="cert__img"><img src="/certificates/aws/cloud-practitioner.webp" alt="AWS Certified Cloud Practitioner certificate" loading="lazy" /></span><b>AWS Certified Cloud Practitioner</b><em>CLF-C02 · Open certificate ↗</em></a>
-          <a class="cert cert--badge" href="certificates/aws/developer-associate.pdf" target="_blank" rel="noopener" data-cursor="Open"><span class="cert__img"><img src="/certificates/aws/developer-associate.webp" alt="AWS Certified Developer – Associate certificate" loading="lazy" /></span><b>AWS Certified Developer – Associate</b><em>DVA-C02 · Open certificate ↗</em></a>
-        </div>
-      </div>
-      <div class="certs__group" data-reveal>
-        <h3 class="certs__title"><i></i>Anthropic Education · 12 certificates</h3>
-        <div class="certs__grid">
-          <a class="cert" href="certificates/anthropic/ai-fluency-frameworks.pdf" target="_blank" rel="noopener" data-cursor="Open"><span class="cert__img"><img src="/certificates/anthropic/ai-fluency-frameworks.webp" alt="AI Fluency: Frameworks & Foundations certificate" loading="lazy" /></span><b>AI Fluency: Frameworks &amp; Foundations</b><em>Open certificate ↗</em></a>
-          <a class="cert" href="certificates/anthropic/ai-fluency-capabilities.pdf" target="_blank" rel="noopener" data-cursor="Open"><span class="cert__img"><img src="/certificates/anthropic/ai-fluency-capabilities.webp" alt="AI Fluency: AI Capabilities & Limitations certificate" loading="lazy" /></span><b>AI Fluency: AI Capabilities &amp; Limitations</b><em>Open certificate ↗</em></a>
-          <a class="cert" href="certificates/anthropic/claude-code-101.pdf" target="_blank" rel="noopener" data-cursor="Open"><span class="cert__img"><img src="/certificates/anthropic/claude-code-101.webp" alt="Claude Code 101 certificate" loading="lazy" /></span><b>Claude Code 101</b><em>Open certificate ↗</em></a>
-          <a class="cert" href="certificates/anthropic/claude-code-in-action.pdf" target="_blank" rel="noopener" data-cursor="Open"><span class="cert__img"><img src="/certificates/anthropic/claude-code-in-action.webp" alt="Claude Code in Action certificate" loading="lazy" /></span><b>Claude Code in Action</b><em>Open certificate ↗</em></a>
-          <a class="cert" href="certificates/anthropic/claude-platform-101.pdf" target="_blank" rel="noopener" data-cursor="Open"><span class="cert__img"><img src="/certificates/anthropic/claude-platform-101.webp" alt="Claude Platform 101 certificate" loading="lazy" /></span><b>Claude Platform 101</b><em>Open certificate ↗</em></a>
-          <a class="cert" href="certificates/anthropic/claude-vertex-ai.pdf" target="_blank" rel="noopener" data-cursor="Open"><span class="cert__img"><img src="/certificates/anthropic/claude-vertex-ai.webp" alt="Claude with Google Vertex AI certificate" loading="lazy" /></span><b>Claude with Google Vertex AI</b><em>Open certificate ↗</em></a>
-          <a class="cert" href="certificates/anthropic/claude-api.pdf" target="_blank" rel="noopener" data-cursor="Open"><span class="cert__img"><img src="/certificates/anthropic/claude-api.webp" alt="Claude with the Anthropic API certificate" loading="lazy" /></span><b>Claude with the Anthropic API</b><em>Open certificate ↗</em></a>
-          <a class="cert" href="certificates/anthropic/agent-skills.pdf" target="_blank" rel="noopener" data-cursor="Open"><span class="cert__img"><img src="/certificates/anthropic/agent-skills.webp" alt="Introduction to Agent Skills certificate" loading="lazy" /></span><b>Introduction to Agent Skills</b><em>Open certificate ↗</em></a>
-          <a class="cert" href="certificates/anthropic/claude-cowork.pdf" target="_blank" rel="noopener" data-cursor="Open"><span class="cert__img"><img src="/certificates/anthropic/claude-cowork.webp" alt="Introduction to Claude Cowork certificate" loading="lazy" /></span><b>Introduction to Claude Cowork</b><em>Open certificate ↗</em></a>
-          <a class="cert" href="certificates/anthropic/mcp-intro.pdf" target="_blank" rel="noopener" data-cursor="Open"><span class="cert__img"><img src="/certificates/anthropic/mcp-intro.webp" alt="Introduction to Model Context Protocol certificate" loading="lazy" /></span><b>Introduction to Model Context Protocol</b><em>Open certificate ↗</em></a>
-          <a class="cert" href="certificates/anthropic/mcp-advanced.pdf" target="_blank" rel="noopener" data-cursor="Open"><span class="cert__img"><img src="/certificates/anthropic/mcp-advanced.webp" alt="Model Context Protocol: Advanced Topics certificate" loading="lazy" /></span><b>Model Context Protocol: Advanced Topics</b><em>Open certificate ↗</em></a>
-          <a class="cert" href="certificates/anthropic/subagents.pdf" target="_blank" rel="noopener" data-cursor="Open"><span class="cert__img"><img src="/certificates/anthropic/subagents.webp" alt="Introduction to Subagents certificate" loading="lazy" /></span><b>Introduction to Subagents</b><em>Open certificate ↗</em></a>
-        </div>
-      </div>
-    </section>
-
-    <!-- ───────────── STACK ───────────── -->
-    <section class="stack" id="stack">
-      <header class="section-head">
-        <p class="label" data-reveal>(06) Stack</p>
-        <h2 data-split>Everything I <em>build with.</em></h2>
-      </header>
-      <div class="ring" id="ring" aria-hidden="true"><div class="ring__spin" id="ringSpin"></div></div>
-      <div class="stack__groups" id="stackGroups"></div>
-    </section>
 
     <!-- ───────────── ABOUT ───────────── -->
     <section class="about" id="about">

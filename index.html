@@ -453,6 +453,7 @@
     .writing .wr-item{display:block;background:linear-gradient(160deg,rgba(255,255,255,.07),rgba(255,255,255,.02));border:1px solid rgba(255,255,255,.12);border-radius:24px;padding:30px 34px;text-decoration:none;transition:transform .25s ease,border-color .25s ease}
     .writing .wr-item:hover{transform:translateY(-3px);border-color:rgba(138,180,255,.55)}
     .writing .wr-source{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:#8ab4ff;margin:0 0 10px}
+    .writing .wr-badge{display:inline-block;padding:2px 9px;border:1px solid rgba(138,180,255,.55);border-radius:999px;color:#8ab4ff;font-size:10px;letter-spacing:.14em;text-transform:uppercase;margin-left:10px;vertical-align:1px;font-weight:700}
     .writing h3{font-size:clamp(20px,2.6vw,27px);line-height:1.25;margin:0 0 10px;font-weight:750;color:#fff}
     .writing .wr-summary{color:#b9c2d6;font-size:16px;line-height:1.65;margin:0}
     .writing .wr-cta{display:flex;flex-wrap:wrap;gap:14px;margin-top:36px}
@@ -471,13 +472,13 @@
 
   <p class="wr-group">Medium</p>
   <div class="wr-list" id="wrList">
-    <a class="wr-item" href="https://medium.com/@aryanmouli.ch/your-street-already-owns-everything-you-need-49ffd82e36f7" target="_blank" rel="noopener">
+    <a class="wr-item" href="https://medium.com/@aryanmouli.ch/your-street-already-owns-everything-you-need-49ffd82e36f7" data-pubdate="2026-12-15T18:40:22Z" target="_blank" rel="noopener">
       <p class="wr-source">Medium · Builder story</p>
       <h3>Your Street Already Owns Everything You Need</h3>
       <p class="wr-summary">LendLoop turns neighbours into a lending library. Here is why asking should feel easier than buying.</p>
     </a>
 
-    <a class="wr-item" href="https://medium.com/@aryanmouli.ch/good-food-was-being-thrown-away-three-streets-from-people-who-needed-it-8fbb96c68431" target="_blank" rel="noopener">
+    <a class="wr-item" href="https://medium.com/@aryanmouli.ch/good-food-was-being-thrown-away-three-streets-from-people-who-needed-it-8fbb96c68431" data-pubdate="2026-12-14T17:43:50Z" target="_blank" rel="noopener">
       <p class="wr-source">Medium · Builder story</p>
       <h3>Good Food Was Being Thrown Away Three Streets From People Who Needed It</h3>
       <p class="wr-summary">FoodBridge closes the gap between surplus food and the people near it who need it most.</p>
@@ -492,19 +493,19 @@
 
   <p class="wr-group">Substack</p>
   <div class="wr-list" id="wrSubstackList">
-    <a class="wr-item" href="https://aryanmouli.substack.com/p/a-chinese-lab-just-locked-away-the" target="_blank" rel="noopener">
+    <a class="wr-item" href="https://aryanmouli.substack.com/p/a-chinese-lab-just-locked-away-the" data-pubdate="2026-12-15T23:38:49Z" target="_blank" rel="noopener">
       <p class="wr-source">Substack · Latest post</p>
       <h3>A Chinese Lab Just Locked Away the Model That Broke the Codes</h3>
       <p class="wr-summary">The most important AI release this week is the one the public will not get.</p>
     </a>
 
-    <a class="wr-item" href="https://aryanmouli.substack.com/p/california-just-built-the-kill-switch" target="_blank" rel="noopener">
+    <a class="wr-item" href="https://aryanmouli.substack.com/p/california-just-built-the-kill-switch" data-pubdate="2026-12-15T18:02:04Z" target="_blank" rel="noopener">
       <p class="wr-source">Substack · Latest post</p>
       <h3>California Just Built the Kill Switch Before It Has the Law</h3>
       <p class="wr-summary">The most powerful AI companies on Earth sit in one state. Today that state started rehearsing how to turn them off.</p>
     </a>
 
-    <a class="wr-item" href="https://aryanmouli.substack.com/p/openai-just-put-a-date-on-the-biggest" target="_blank" rel="noopener">
+    <a class="wr-item" href="https://aryanmouli.substack.com/p/openai-just-put-a-date-on-the-biggest" data-pubdate="2026-12-15T11:07:43Z" target="_blank" rel="noopener">
       <p class="wr-source">Substack · Latest post</p>
       <h3>OpenAI Just Put a Date on the Biggest Test in Tech</h3>
       <p class="wr-summary">The most powerful private company in tech just told Wall Street it wants a public clock.</p>
@@ -521,6 +522,38 @@
      cards in the markup above are the built in fallback and stay put if
      every fetch route fails. */
   (function () {
+    /* Badge rule: a story published today, by the visitor's local date,
+       shows "New"; every older story shows "Latest". Computed in the
+       browser at render time from each feed item's publish date, so it
+       stays correct every day. */
+    function badgeFor(pubDate) {
+      var d = pubDate ? new Date(pubDate) : null;
+      if (!d || isNaN(d.getTime())) return 'Latest';
+      var now = new Date();
+      var sameDay = d.getFullYear() === now.getFullYear() &&
+        d.getMonth() === now.getMonth() &&
+        d.getDate() === now.getDate();
+      return sameDay ? 'New' : 'Latest';
+    }
+
+    function addBadge(sourceEl, pubDate) {
+      var badge = document.createElement('span');
+      badge.className = 'wr-badge';
+      badge.textContent = badgeFor(pubDate);
+      sourceEl.appendChild(badge);
+    }
+
+    /* Badge the static fallback cards too, so they are correct even if
+       both feed routes fail. */
+    ['wrList', 'wrSubstackList'].forEach(function (id) {
+      var list = document.getElementById(id);
+      if (!list) return;
+      list.querySelectorAll('.wr-item').forEach(function (card) {
+        var srcEl = card.querySelector('.wr-source');
+        if (srcEl) addBadge(srcEl, card.getAttribute('data-pubdate'));
+      });
+    });
+
     if (!window.fetch) return;
 
     function cleanSummary(html) {
@@ -548,6 +581,7 @@
         var src = document.createElement('p');
         src.className = 'wr-source';
         src.textContent = sourceLabel;
+        addBadge(src, s.pubDate);
         var h = document.createElement('h3');
         h.textContent = s.title;
         var sum = document.createElement('p');
@@ -573,7 +607,7 @@
           var el = item.querySelector(tag);
           return el ? el.textContent.trim() : '';
         };
-        stories.push({ title: get('title'), link: get('link'), description: get('description') });
+        stories.push({ title: get('title'), link: get('link'), description: get('description'), pubDate: get('pubDate') });
       });
       return stories;
     }
@@ -589,7 +623,7 @@
         .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
         .then(function (data) {
           return (data.items || []).map(function (i) {
-            return { title: i.title, link: i.link, description: i.description };
+            return { title: i.title, link: i.link, description: i.description, pubDate: i.pubDate };
           });
         });
     }
@@ -609,8 +643,8 @@
         });
     }
 
-    loadLatest('https://medium.com/feed/@aryanmouli.ch', 'wrList', 'Medium · Latest story');
-    loadLatest('https://aryanmouli.substack.com/feed', 'wrSubstackList', 'Substack · Latest post');
+    loadLatest('https://medium.com/feed/@aryanmouli.ch', 'wrList', 'Medium');
+    loadLatest('https://aryanmouli.substack.com/feed', 'wrSubstackList', 'Substack');
   })();
 </script>
 

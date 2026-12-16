@@ -470,10 +470,17 @@ html[data-mode='engineer'] .switch__thumb { transform: translateX(100%); backgro
   margin: 0 !important;
 }
 .nav__cta { flex: none; margin-left: auto; }
-@media (max-width: 1360px) {
+/* eight menu items now: step the pill down sooner so it never reaches the centered bot */
+@media (max-width: 1960px) {
   .nav__pill a { padding: 0.45rem 0.55rem; font-size: 0.62rem; letter-spacing: 0.07em; }
 }
-@media (max-width: 1180px) {
+@media (max-width: 1535px) {
+  .nav__pill a { padding: 0.42rem; font-size: 0.58rem; letter-spacing: 0.06em; }
+}
+@media (max-width: 1400px) {
+  .nav__pill a { padding: 0.4rem 0.34rem; font-size: 0.54rem; letter-spacing: 0.04em; }
+}
+@media (max-width: 1240px) {
   .nav__cta { display: none; }
   .nav__toggle {
     display: grid;

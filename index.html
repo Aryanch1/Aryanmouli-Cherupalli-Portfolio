@@ -16,6 +16,33 @@
   <meta property="og:type" content="website" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23ff5a1f'/%3E%3Ctext x='32' y='43' font-family='Arial Black,Arial,sans-serif' font-weight='900' font-size='28' text-anchor='middle' fill='%2305060a'%3EAC%3C/text%3E%3C/svg%3E" />
   <script defer src="https://cloud.umami.is/script.js" data-website-id="9d1b0f5e-c17e-4808-91ac-49afd16cdfee"></script>
+  <style>
+    .nav__book {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.72rem 1.15rem;
+      border-radius: 999px;
+      color: #fff;
+      background: linear-gradient(135deg, #2563eb, #7c3aed);
+      box-shadow: 0 8px 24px rgba(37, 99, 235, 0.35);
+      font: 600 0.72rem var(--f-mono);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .nav__book:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 32px rgba(37, 99, 235, 0.45);
+    }
+    @media (max-width: 820px) {
+      .nav__book {
+        padding: 0.62rem 0.72rem;
+        font-size: 0.58rem;
+        letter-spacing: 0.06em;
+      }
+    }
+  </style>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -43,6 +70,7 @@
       <a href="#contact" class="nav__contact-m">Let’s talk</a>
     </nav>
     <a class="nav__cta" href="#contact" data-magnetic>Let’s talk</a>
+    <a class="nav__book" href="https://calendar.app.google/bUNMi5pzYTJvs9Wb8" target="_blank" rel="noopener noreferrer" data-magnetic>Book an Appointment</a>
     <button class="nav__toggle" id="navToggle" type="button" aria-expanded="false" aria-controls="navMenu" aria-label="Open menu"><span></span><span></span></button>
   </header>
 

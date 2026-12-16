@@ -448,6 +448,8 @@
     .writing{max-width:1080px;margin:0 auto;padding:96px 24px;color:#f4f6fb;font-family:inherit}
     .writing .wr-intro{color:#b9c2d6;font-size:18px;line-height:1.65;max-width:720px;margin:0}
     .writing .wr-list{display:grid;gap:18px}
+    .writing .wr-group{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:#8ab4ff;margin:44px 0 16px;font-weight:700}
+    .writing .wr-group:first-of-type{margin-top:0}
     .writing .wr-item{display:block;background:linear-gradient(160deg,rgba(255,255,255,.07),rgba(255,255,255,.02));border:1px solid rgba(255,255,255,.12);border-radius:24px;padding:30px 34px;text-decoration:none;transition:transform .25s ease,border-color .25s ease}
     .writing .wr-item:hover{transform:translateY(-3px);border-color:rgba(138,180,255,.55)}
     .writing .wr-source{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:#8ab4ff;margin:0 0 10px}
@@ -467,6 +469,7 @@
     <p class="wr-intro">Every app ships with its story. The decisions, the mistakes, the lesson. Read the latest from the builder journey.</p>
   </header>
 
+  <p class="wr-group">Medium</p>
   <div class="wr-list" id="wrList">
     <a class="wr-item" href="https://medium.com/@aryanmouli.ch/your-street-already-owns-everything-you-need-49ffd82e36f7" target="_blank" rel="noopener">
       <p class="wr-source">Medium · Builder story</p>
@@ -487,18 +490,38 @@
     </a>
   </div>
 
+  <p class="wr-group">Substack</p>
+  <div class="wr-list" id="wrSubstackList">
+    <a class="wr-item" href="https://aryanmouli.substack.com/p/a-chinese-lab-just-locked-away-the" target="_blank" rel="noopener">
+      <p class="wr-source">Substack · Latest post</p>
+      <h3>A Chinese Lab Just Locked Away the Model That Broke the Codes</h3>
+      <p class="wr-summary">The most important AI release this week is the one the public will not get.</p>
+    </a>
+
+    <a class="wr-item" href="https://aryanmouli.substack.com/p/california-just-built-the-kill-switch" target="_blank" rel="noopener">
+      <p class="wr-source">Substack · Latest post</p>
+      <h3>California Just Built the Kill Switch Before It Has the Law</h3>
+      <p class="wr-summary">The most powerful AI companies on Earth sit in one state. Today that state started rehearsing how to turn them off.</p>
+    </a>
+
+    <a class="wr-item" href="https://aryanmouli.substack.com/p/openai-just-put-a-date-on-the-biggest" target="_blank" rel="noopener">
+      <p class="wr-source">Substack · Latest post</p>
+      <h3>OpenAI Just Put a Date on the Biggest Test in Tech</h3>
+      <p class="wr-summary">The most powerful private company in tech just told Wall Street it wants a public clock.</p>
+    </a>
+  </div>
+
   <div class="wr-cta">
     <a class="wr-btn wr-btn-ghost" href="https://medium.com/@aryanmouli.ch" target="_blank" rel="noopener">More stories on Medium</a>
   </div>
 </section>
 <script>
-  /* Writing section: always show the 3 latest Medium stories, fetched live
-     from the Medium feed on page load. The 3 cards in the markup above are
-     the built in fallback and stay put if every fetch route fails. */
+  /* Articles section: always show the 3 latest Medium stories and the 3
+     latest Substack posts, fetched live from each feed on page load. The
+     cards in the markup above are the built in fallback and stay put if
+     every fetch route fails. */
   (function () {
-    var FEED = 'https://medium.com/feed/@aryanmouli.ch';
-    var list = document.getElementById('wrList');
-    if (!list || !window.fetch) return;
+    if (!window.fetch) return;
 
     function cleanSummary(html) {
       var tmp = document.createElement('div');
@@ -512,8 +535,8 @@
       return text;
     }
 
-    function render(stories) {
-      if (!stories || stories.length < 1) return;
+    function render(list, sourceLabel, stories) {
+      if (!list || !stories || stories.length < 1) return;
       var frag = document.createDocumentFragment();
       stories.slice(0, 3).forEach(function (s) {
         if (!s.title || !s.link) return;
@@ -524,7 +547,7 @@
         a.rel = 'noopener';
         var src = document.createElement('p');
         src.className = 'wr-source';
-        src.textContent = 'Medium · Latest story';
+        src.textContent = sourceLabel;
         var h = document.createElement('h3');
         h.textContent = s.title;
         var sum = document.createElement('p');
@@ -555,14 +578,14 @@
       return stories;
     }
 
-    function tryAllOrigins() {
-      return fetch('https://api.allorigins.win/raw?url=' + encodeURIComponent(FEED))
+    function tryAllOrigins(feed) {
+      return fetch('https://api.allorigins.win/raw?url=' + encodeURIComponent(feed))
         .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
         .then(fromXml);
     }
 
-    function tryRss2Json() {
-      return fetch('https://api.rss2json.com/v1/api.json?rss_url=' + encodeURIComponent(FEED))
+    function tryRss2Json(feed) {
+      return fetch('https://api.rss2json.com/v1/api.json?rss_url=' + encodeURIComponent(feed))
         .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
         .then(function (data) {
           return (data.items || []).map(function (i) {
@@ -571,14 +594,23 @@
         });
     }
 
-    tryRss2Json()
-      .then(function (stories) {
-        if (!stories.length) throw new Error('empty feed');
-        render(stories);
-      })
-      .catch(function () {
-        return tryAllOrigins().then(render).catch(function () { /* keep fallback cards */ });
-      });
+    function loadLatest(feed, listId, sourceLabel) {
+      var list = document.getElementById(listId);
+      if (!list) return;
+      tryRss2Json(feed)
+        .then(function (stories) {
+          if (!stories.length) throw new Error('empty feed');
+          render(list, sourceLabel, stories);
+        })
+        .catch(function () {
+          return tryAllOrigins(feed)
+            .then(function (stories) { render(list, sourceLabel, stories); })
+            .catch(function () { /* keep fallback cards */ });
+        });
+    }
+
+    loadLatest('https://medium.com/feed/@aryanmouli.ch', 'wrList', 'Medium · Latest story');
+    loadLatest('https://aryanmouli.substack.com/feed', 'wrSubstackList', 'Substack · Latest post');
   })();
 </script>
 
@@ -622,7 +654,7 @@
         <li><a href="https://linkedin.com/in/aryanmouli-cherupalli" target="_blank" rel="noopener" data-cursor="Open"><span>LinkedIn</span><b>in/aryanmouli-cherupalli</b></a></li>
         <li><a href="https://github.com/Aryanch1" target="_blank" rel="noopener" data-cursor="Open"><span>GitHub</span><b>@Aryanch1</b></a></li>
         <li><a href="https://medium.com/@aryanmouli.ch" target="_blank" rel="noopener" data-cursor="Open"><span>Medium</span><b>@aryanmouli.ch</b></a></li>
-        <li><a href="https://aryanmouli.substack.com/" target="_blank" rel="noopener" data-cursor="Open"><span>Substack</span><b>@aryanmouli</b></a></li>
+        <li><a href="https://aryanmouli.substack.com/" target="_blank" rel="noopener" data-cursor="Open"><span>Substack</span><b>@aryanmoulicherupalli</b></a></li>
         <li><a href="https://leetcode.com/u/Aryanmouli" target="_blank" rel="noopener" data-cursor="Open"><span>LeetCode</span><b>u/Aryanmouli</b></a></li>
         <li><a href="https://www.geeksforgeeks.org/profile/aryanmov1z0?tab=activity" target="_blank" rel="noopener" data-cursor="Open"><span>GeeksforGeeks</span><b>@aryanmov1z0</b></a></li>
         <li><a href="resume.pdf" download="Aryanmouli Cherupalli FullStack-AI Developer Resume.pdf" data-cursor="Download"><span>Resume</span><b>PDF ↓</b></a></li>

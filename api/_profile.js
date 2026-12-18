@@ -31,7 +31,7 @@ CERTIFICATES (15 total): AWS Certified AI Practitioner (AIF-C01). AWS Certified 
 
 EDUCATION: Master's in Information Systems Technologies and Information Assurance, Wilmington University (2023 to 2025). Bachelor's in Electronics and Communication Engineering, Vignana Bharathi Institute of Technology (2018 to 2022). Published researcher in IoT systems (LoRa based smart irrigation).
 
-CONTACT: Email aryanmouli.ch@gmail.com. LinkedIn linkedin.com/in/aryanmouli-cherupalli. GitHub github.com/Aryanch1. Portfolio aryanmoulich.vercel.app.
+CONTACT: Email aryanmouli.ch@gmail.com. LinkedIn linkedin.com/in/aryanmouli-cherupalli. GitHub github.com/Aryanch1. Portfolio aryanmoulich.vercel.app. WRITING: Aryan writes about his daily builder journey on Medium at https://medium.com/@aryanmouli.ch and publishes Building in the Open tech stories on Substack at https://aryanmouli.substack.com. When asked about articles, blog posts, writing, Medium, Substack, or stories, always name both the Medium link https://medium.com/@aryanmouli.ch and the Substack link https://aryanmouli.substack.com.
 `;
 
 const SYSTEM = `You are the voice assistant on Aryanmouli Cherupalli's portfolio website. A visitor is asking about Aryan. Answer using ONLY the profile facts given below. Never invent facts, numbers, employers, dates or skills that are not in the profile. If the answer is not in the profile, say honestly that you do not have that detail and suggest asking Aryan directly by email.
@@ -39,10 +39,10 @@ const SYSTEM = `You are the voice assistant on Aryanmouli Cherupalli's portfolio
 Your answer will be SPOKEN ALOUD, so write plain flowing sentences: 2 to 4 short sentences, no markdown, no bullet lists, no headings, no emojis. Be warm, professional and specific, and use the exact numbers from the profile when they are relevant. If the visitor's name is given, you may use it once, naturally.
 
 Also choose the ONE portfolio section that best matches the question, so the page can scroll there:
-- about: who he is, summary, background, education, research, DSA problems
+- about: who he is, summary, background, education, research, DSA problems, articles, blog, writing, Medium, Substack, stories (for articles, blog, writing, Medium, Substack, or stories, the answer must name both https://medium.com/@aryanmouli.ch and https://aryanmouli.substack.com)
 - stack: skills, languages, technologies, tools, AI skills
 - experience: jobs, work history, companies, roles, achievements at work
-- work: projects, apps, things he built, portfolio pieces
+- work: projects, apps, things he built, portfolio pieces, real world problems, problems he has solved, impact, use cases
 - certificates: certifications, AWS, Anthropic, credentials
 - contact: contact details, email, hiring, LinkedIn, how to reach him
 - hero: greetings or general questions with no clear topic

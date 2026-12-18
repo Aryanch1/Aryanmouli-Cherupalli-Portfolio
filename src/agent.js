@@ -24,12 +24,12 @@
     orb.className = 'pa-orb';
     orb.type = 'button';
     orb.setAttribute('aria-label', "Talk to Aryan's assistant");
-    orb.innerHTML = '<canvas class="pa-ribbons" width="220" height="220" aria-hidden="true"></canvas>' + '<img class="pa-skin pa-skin--blue" src="/assets/img/agent-orb-blue.webp" alt="" draggable="false" />' +
+    orb.innerHTML = '' + '<img class="pa-skin pa-skin--blue" src="/assets/img/agent-orb-blue.webp" alt="" draggable="false" />' +
       '<img class="pa-skin pa-skin--orange" src="/assets/img/agent-orb-orange.webp" alt="" draggable="false" />' +
       '<span class="pa-orb__sheen"></span>' +
       '<span class="pa-eye pa-eye--l"></span><span class="pa-eye pa-eye--r"></span>' +
       '<span class="pa-orb__rim"></span>';
-    wrap.appendChild(orb); (function () { var cv = orb.querySelector('.pa-ribbons'); if (!cv || !cv.getContext) return; var ctx = cv.getContext('2d'); var raf = 0; var parts = []; for (var i = 0; i < 26; i++) parts.push({ x: (Math.random() * 2 - 1) * 24, y: 8 + Math.random() * 24, r: .7 + Math.random() * 1.4, s: .12 + Math.random() * .3, p: Math.random() * 6.28 }); function listening() { return orb.classList.contains('is-listening') || orb.getAttribute('data-emo') === 'Listening'; } function draw(ts) { if (!listening()) { stop(); return; } var t = ts / 1000; var cx = 110; var cy = 110; ctx.clearRect(0, 0, 220, 220); ctx.globalCompositeOperation = 'lighter'; var cols = [['#7c3aed', '#38bdf8'], ['#38bdf8', '#e879f9'], ['#a855f7', '#fb923c'], ['#2563eb', '#a855f7'], ['#ec4899', '#fbbf24']]; for (var k = 0; k < 5; k++) { for (var trail = 2; trail >= 0; trail--) { var tt = t - trail * .045; var base = k * Math.PI / 5 + Math.sin(tt * .35 + k) * .55; var rx = 66 + 9 * Math.sin(tt * .7 + k * 1.7); var ry = 34 + 8 * Math.cos(tt * .55 + k * 2.1); ctx.beginPath(); for (var j = 0; j <= 90; j++) { var a = j / 90 * Math.PI * 2; var deform = 1 + .07 * Math.sin(a * 3 + tt * 1.6 + k * 2) + .04 * Math.sin(a * 5 - tt * 1.1 + k); var x = Math.cos(a) * rx * deform; var y = Math.sin(a) * ry * deform; var px = cx + x * Math.cos(base) - y * Math.sin(base); var py = cy + x * Math.sin(base) + y * Math.cos(base); if (j === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py); } ctx.closePath(); var g = ctx.createLinearGradient(cx - rx, cy - ry, cx + rx, cy + ry); g.addColorStop(0, cols[k][0]); g.addColorStop(.5, '#e0f2fe'); g.addColorStop(1, cols[k][1]); ctx.strokeStyle = g; ctx.globalAlpha = trail === 0 ? .9 : .22; ctx.lineWidth = trail === 0 ? 2.1 : 3.4; ctx.shadowBlur = trail === 0 ? 10 : 16; ctx.shadowColor = cols[k][1]; ctx.stroke(); } } ctx.shadowBlur = 8; ctx.shadowColor = 'rgba(255,190,70,.9)'; for (var m = 0; m < parts.length; m++) { var q = parts[m]; q.y -= q.s; q.x += Math.sin(t * 1.4 + q.p) * .08; if (q.y < -6) { q.y = 30; q.x = (Math.random() * 2 - 1) * 24; } var fade = Math.max(0, Math.min(1, (30 - q.y) / 12)) * Math.max(0, Math.min(1, (q.y + 8) / 10)); ctx.globalAlpha = .85 * fade; ctx.fillStyle = '#ffd166'; ctx.beginPath(); ctx.arc(cx + q.x, cy + q.y, q.r, 0, 6.29); ctx.fill(); } ctx.globalAlpha = 1; raf = requestAnimationFrame(draw); } function start() { if (raf || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return; raf = requestAnimationFrame(draw); } function stop() { if (raf) cancelAnimationFrame(raf); raf = 0; ctx.clearRect(0, 0, 220, 220); } new MutationObserver(function () { if (listening()) start(); else stop(); }).observe(orb, { attributes: true, attributeFilter: ['class', 'data-emo'] }); if (listening()) start(); })();
+    wrap.appendChild(orb); (function () { return; /* canvas ribbons disabled: Siri edge bloom replaces them */ var cv = orb.querySelector('.pa-ribbons'); if (!cv || !cv.getContext) return; var ctx = cv.getContext('2d'); var raf = 0; var parts = []; for (var i = 0; i < 26; i++) parts.push({ x: (Math.random() * 2 - 1) * 24, y: 8 + Math.random() * 24, r: .7 + Math.random() * 1.4, s: .12 + Math.random() * .3, p: Math.random() * 6.28 }); function listening() { return orb.classList.contains('is-listening') || orb.getAttribute('data-emo') === 'Listening'; } function draw(ts) { if (!listening()) { stop(); return; } var t = ts / 1000; var cx = 110; var cy = 110; ctx.clearRect(0, 0, 220, 220); ctx.globalCompositeOperation = 'lighter'; var cols = [['#7c3aed', '#38bdf8'], ['#38bdf8', '#e879f9'], ['#a855f7', '#fb923c'], ['#2563eb', '#a855f7'], ['#ec4899', '#fbbf24']]; for (var k = 0; k < 5; k++) { for (var trail = 2; trail >= 0; trail--) { var tt = t - trail * .045; var base = k * Math.PI / 5 + Math.sin(tt * .35 + k) * .55; var rx = 66 + 9 * Math.sin(tt * .7 + k * 1.7); var ry = 34 + 8 * Math.cos(tt * .55 + k * 2.1); ctx.beginPath(); for (var j = 0; j <= 90; j++) { var a = j / 90 * Math.PI * 2; var deform = 1 + .07 * Math.sin(a * 3 + tt * 1.6 + k * 2) + .04 * Math.sin(a * 5 - tt * 1.1 + k); var x = Math.cos(a) * rx * deform; var y = Math.sin(a) * ry * deform; var px = cx + x * Math.cos(base) - y * Math.sin(base); var py = cy + x * Math.sin(base) + y * Math.cos(base); if (j === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py); } ctx.closePath(); var g = ctx.createLinearGradient(cx - rx, cy - ry, cx + rx, cy + ry); g.addColorStop(0, cols[k][0]); g.addColorStop(.5, '#e0f2fe'); g.addColorStop(1, cols[k][1]); ctx.strokeStyle = g; ctx.globalAlpha = trail === 0 ? .9 : .22; ctx.lineWidth = trail === 0 ? 2.1 : 3.4; ctx.shadowBlur = trail === 0 ? 10 : 16; ctx.shadowColor = cols[k][1]; ctx.stroke(); } } ctx.shadowBlur = 8; ctx.shadowColor = 'rgba(255,190,70,.9)'; for (var m = 0; m < parts.length; m++) { var q = parts[m]; q.y -= q.s; q.x += Math.sin(t * 1.4 + q.p) * .08; if (q.y < -6) { q.y = 30; q.x = (Math.random() * 2 - 1) * 24; } var fade = Math.max(0, Math.min(1, (30 - q.y) / 12)) * Math.max(0, Math.min(1, (q.y + 8) / 10)); ctx.globalAlpha = .85 * fade; ctx.fillStyle = '#ffd166'; ctx.beginPath(); ctx.arc(cx + q.x, cy + q.y, q.r, 0, 6.29); ctx.fill(); } ctx.globalAlpha = 1; raf = requestAnimationFrame(draw); } function start() { if (raf || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return; raf = requestAnimationFrame(draw); } function stop() { if (raf) cancelAnimationFrame(raf); raf = 0; ctx.clearRect(0, 0, 220, 220); } new MutationObserver(function () { if (listening()) start(); else stop(); }).observe(orb, { attributes: true, attributeFilter: ['class', 'data-emo'] }); if (listening()) start(); })();
 
     /* ── panel ── */
     var panel = document.createElement('section');
@@ -344,7 +344,7 @@
         }
         listening = true;
         panel.classList.add('is-listening');
-        siri.classList.add('is-listening');
+        setSiriListening(true);
         orb.classList.add('is-listening');
         recog.onresult = function (ev) {
           var interim = '', finalText = '';
@@ -365,10 +365,10 @@
              question for the name */
           if (after && Date.now() - calledAt < 12000) after(text); else answer(text);
         };
-        recog.onend = function () { listening = false; panel.classList.remove('is-listening'); siri.classList.remove('is-listening'); orb.classList.remove('is-listening'); if (orb.getAttribute('data-emo') === 'Listening') setEmotion('Idle'); planRestart(); };
+        recog.onend = function () { listening = false; panel.classList.remove('is-listening'); setSiriListening(false); orb.classList.remove('is-listening'); if (orb.getAttribute('data-emo') === 'Listening') setEmotion('Idle'); planRestart(); };
         recog.onerror = function (ev) {
           var err = ev && ev.error;
-          listening = false; panel.classList.remove('is-listening'); siri.classList.remove('is-listening'); orb.classList.remove('is-listening');
+          listening = false; panel.classList.remove('is-listening'); setSiriListening(false); orb.classList.remove('is-listening');
           if (err === 'not-allowed' || err === 'service-not-allowed' || err === 'audio-capture') {
             earsBlocked = true; audioPathFailed = true;
             endSiri(); openPanel();
@@ -378,7 +378,7 @@
           if (err === 'no-speech') setCaption('I did not catch that, listening again\u2026');
           planRestart();
         };
-        try { recog.start(); } catch (e) { listening = false; panel.classList.remove('is-listening'); siri.classList.remove('is-listening'); orb.classList.remove('is-listening'); }
+        try { recog.start(); } catch (e) { listening = false; panel.classList.remove('is-listening'); setSiriListening(false); orb.classList.remove('is-listening'); }
       }
       setTimeout(startWhenQuiet, 240);
     }
@@ -443,7 +443,7 @@
         recRecorder.onstop = finishCapture;
         recHeard = false; recStartAt = Date.now(); recLoudAt = 0;
         recActive = true;
-        panel.classList.add('is-listening'); siri.classList.add('is-listening'); orb.classList.add('is-listening');
+        panel.classList.add('is-listening'); setSiriListening(true); orb.classList.add('is-listening');
         try {
           var AC = window.AudioContext || window.webkitAudioContext;
           recCtx = new AC();
@@ -494,7 +494,7 @@
       recRecorder = null;
       if (recStream) { recStream.getTracks().forEach(function (t) { t.stop(); }); recStream = null; }
       if (recCtx) { try { recCtx.close(); } catch (e) {} recCtx = null; }
-      panel.classList.remove('is-listening'); siri.classList.remove('is-listening'); orb.classList.remove('is-listening');
+      panel.classList.remove('is-listening'); setSiriListening(false); orb.classList.remove('is-listening');
     }
     function finishCapture() {
       var wasActive = recActive;
@@ -787,7 +787,63 @@
       if (!liveFailed && liveWanted() && window.PortfolioLive && window.PortfolioLive.supported()) { startSiriLive(); return; }
       startSiriClassic();
     }
-    function startSiriLive() {
+    var siriRaf = 0, siriLevel = 0, siriAnalyser = null, siriAudioCtx = null, siriSource = null, siriOwnStream = null, siriData = null, siriListening = false, siriMicPending = false;
+function stopSiriMic() {
+  if (siriSource) { try { siriSource.disconnect(); } catch (e) {} siriSource = null; }
+  siriAnalyser = null; siriData = null;
+  if (siriOwnStream) { siriOwnStream.getTracks().forEach(function (t) { t.stop(); }); siriOwnStream = null; }
+  if (siriAudioCtx) { var c = siriAudioCtx; siriAudioCtx = null; if (c.close) c.close().catch(function () {}); }
+}
+function attachSiriAnalyser(stream, own) {
+  if (!siriListening || !stream) return;
+  try {
+    var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    siriAudioCtx = new AC(); if (siriAudioCtx.resume) siriAudioCtx.resume();
+    siriAnalyser = siriAudioCtx.createAnalyser(); siriAnalyser.fftSize = 512; siriAnalyser.smoothingTimeConstant = 0.55;
+    siriData = new Uint8Array(siriAnalyser.fftSize);
+    siriSource = siriAudioCtx.createMediaStreamSource(stream); siriSource.connect(siriAnalyser);
+    if (own) siriOwnStream = stream;
+  } catch (e) { siriAnalyser = null; }
+}
+function startSiriMic() {
+  if (siriAnalyser || siriMicPending) return;
+  if (typeof recStream !== 'undefined' && recStream && recStream.active) { attachSiriAnalyser(recStream, false); return; }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+  siriMicPending = true;
+  navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }).then(function (stream) {
+    siriMicPending = false;
+    if (!siriListening) { stream.getTracks().forEach(function (t) { t.stop(); }); return; }
+    attachSiriAnalyser(stream, true);
+  }).catch(function () { siriMicPending = false; });
+}
+function siriTick(now) {
+  if (!siriListening) return;
+  var target;
+  if (siriAnalyser && siriData) {
+    siriAnalyser.getByteTimeDomainData(siriData);
+    var sum = 0; for (var i = 0; i < siriData.length; i++) { var v = (siriData[i] - 128) / 128; sum += v * v; }
+    target = Math.min(1, Math.sqrt(sum / siriData.length) * 3.4);
+  } else {
+    target = 0.3 + 0.13 * Math.sin(now / 900) + 0.05 * Math.sin(now / 370);
+  }
+  siriLevel += (target - siriLevel) * (target > siriLevel ? 0.35 : 0.08);
+  siri.style.setProperty('--pa-level', siriLevel.toFixed(3));
+  siriRaf = requestAnimationFrame(siriTick);
+}
+function setSiriListening(on) {
+  if (on) {
+    siri.classList.add('is-on', 'is-listening');
+    if (siriListening) return;
+    siriListening = true; startSiriMic();
+    cancelAnimationFrame(siriRaf); siriRaf = requestAnimationFrame(siriTick);
+  } else {
+    siriListening = false;
+    siri.classList.remove('is-on', 'is-listening');
+    cancelAnimationFrame(siriRaf); siriRaf = 0; siriLevel = 0;
+    siri.style.setProperty('--pa-level', '0'); stopSiriMic();
+  }
+}
+function startSiriLive() {
       /* unlock mobile audio inside this tap, before anything async:
          the playback context is created and resumed in the gesture,
          so streamed replies play instead of starting suspended */
@@ -800,7 +856,7 @@
         ? '(The visitor, ' + visitorName + ', just tapped the orb to talk to you again. Greet them by name and ask what they would like to know about Aryan.)'
         : '(A visitor just tapped the orb on Aryan\u2019s portfolio. Greet them warmly, introduce yourself as Aryan\u2019s assistant, and ask their name.)';
       window.PortfolioLive.start({
-        onReady: function () { greeted = true; },
+        onReady: function () { setSiriListening(true); greeted = true; },
         onLog: function (text) { addMsg('bot', 'Live voice: ' + text); }, /* panel log only: nothing on screen during a voice session */
         onEmotion: function (name) { setEmotion(name); },
         onUserText: function (text) {
@@ -817,7 +873,7 @@
           addMsg('bot', text);
         },
         onSection: function (section) { if (section) scrollTo('#' + section); },
-        onFallback: function () {
+        onFallback: function () { setSiriListening(false);
           liveFailed = true;
           if (siriActive) startSiriClassic(); /* greets or listens, as classic does */
         },
@@ -847,8 +903,8 @@
       siriActive = false;
       stopCapture();
       if (recog) { try { recog.stop(); } catch (e) {} }
-      siri.classList.remove('is-on');
-      siri.classList.remove('is-listening');
+      setSiriListening(false);
+      setSiriListening(false);
       orb.classList.remove('is-active');
       setCaption('');
       if (orb.getAttribute('data-emo') === 'Listening') setEmotion('Idle');
@@ -1020,6 +1076,14 @@ html[data-mode="engineer"] .pa-mini{background-image:url(/assets/img/agent-orb-o
 }
 .pa-caption{position:fixed;left:50%;bottom:2rem;transform:translate(-50%,16px);z-index:301;max-width:min(34rem,92vw);padding:.65rem 1.05rem;border-radius:999px;background:rgba(9,14,26,.82);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(160,210,255,.28);box-shadow:0 14px 40px rgba(0,0,0,.4);color:#eaf4ff;font-family:system-ui,-apple-system,'Segoe UI',sans-serif;font-size:.92rem;line-height:1.45;text-align:center;opacity:0;pointer-events:none;transition:opacity .35s ease,transform .35s ease;cursor:pointer}
 .pa-caption.is-show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.pa-ribbons{display:none!important}
+.pa-siri{--pa-level:0;position:fixed;inset:0;width:100vw;height:100dvh;pointer-events:none!important;opacity:0!important;background:none!important;animation:none!important;transition:opacity .7s ease}
+.pa-siri.is-on.is-listening{opacity:calc(.62 + var(--pa-level)*.38)!important;animation:none!important}
+.pa-siri__ring,.pa-siri__halo,.pa-siri__wave{display:none!important}
+.pa-siri::before,.pa-siri::after{content:"";position:absolute;inset:0;pointer-events:none}
+.pa-siri::before{box-shadow:inset 0 0 calc(70px + var(--pa-level)*100px) calc(4px + var(--pa-level)*24px) rgba(88,101,242,.55),inset 0 0 calc(150px + var(--pa-level)*170px) calc(22px + var(--pa-level)*52px) rgba(168,85,247,.38),inset 0 0 calc(250px + var(--pa-level)*230px) calc(48px + var(--pa-level)*86px) rgba(236,72,153,.22);animation:paSiriDrift 7s ease-in-out infinite alternate}
+.pa-siri::after{box-shadow:inset 0 0 calc(60px + var(--pa-level)*90px) calc(2px + var(--pa-level)*20px) rgba(34,211,238,.42),inset 0 0 calc(170px + var(--pa-level)*180px) calc(28px + var(--pa-level)*56px) rgba(45,212,191,.28),inset 0 0 calc(280px + var(--pa-level)*240px) calc(56px + var(--pa-level)*90px) rgba(251,146,60,.20);opacity:calc(.45 + var(--pa-level)*.55);mix-blend-mode:screen;animation:paSiriDrift 9s ease-in-out infinite alternate-reverse}
+@keyframes paSiriDrift{0%{filter:hue-rotate(-18deg) saturate(1.05);transform:scale(1)}50%{filter:hue-rotate(24deg) saturate(1.35)}100%{filter:hue-rotate(58deg) saturate(1.15);transform:scale(1.04)}}
 @media (prefers-reduced-motion: reduce){.pa-siri__ring,.pa-siri__halo{animation:none}}
 @media (max-width:820px){.pa-orb{width:44px;height:44px}}
 `;

@@ -627,7 +627,7 @@
       { keys: ['tour', 'everything', 'full tour', 'show me around', 'all of it'], tour: true },
       { keys: ['skill', 'stack', 'technolog', 'language', 'tools', 'tech'], scroll: '#stack',
         text: 'His stack is deep on both sides. Java and Spring Boot, Python, React, TypeScript and Node.js, with GraphQL and REST APIs, PostgreSQL, MongoDB and Redis, and AWS with Docker and Kubernetes. On the AI side he works with LangChain, LangGraph, RAG and Pinecone. Let me show you the full stack.' },
-      { keys: ['project', 'work', 'built', 'build', 'apps', 'portfolio pieces'], scroll: '#work',
+      { keys: ['project', 'work', 'built', 'build', 'apps', 'portfolio pieces', 'real world', 'problem', 'solved', 'impact', 'use case'], scroll: '#work',
         text: 'He builds constantly. Alongside his product work he has shipped a long run of full applications, from AI assistants and health tools to a social app of his own, each one live on the web. His craft chapters walk through full stack, AI and agents, and cloud and security. Scrolling to his work now.' },
       { keys: ['experience', 'job', 'career', 'worked', 'work history', 'companies'], scroll: '#experience',
         text: 'He has 4 years of experience. Right now he is a Full Stack Developer at CitraTek, where he shipped 3 microservices with 10 GraphQL operations and cut response times by about 30 percent with Redis. Before that, 2 years at Corematiq building Java and Spring Boot applications, and a cybersecurity internship at Palo Alto Networks where he analysed over a million security events. Here is his experience.' },

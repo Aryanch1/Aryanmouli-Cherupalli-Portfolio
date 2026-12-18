@@ -45,7 +45,7 @@ export default async function handler(req, res) {
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: HEAR_SYSTEM }] },
         contents,
-        generationConfig: { temperature: 0.2, maxOutputTokens: 420, responseMimeType: 'application/json' }
+        generationConfig: { maxOutputTokens: 420, responseMimeType: 'application/json' }
       })
     });
     if (!r.ok) { res.status(502).json({ error: 'ai failed' }); return; }

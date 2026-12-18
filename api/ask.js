@@ -29,7 +29,7 @@ export default async function handler(req, res) {
   }
   contents.push({ role: 'user', parts: [{ text: prompt }] });
   try {
-    const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=' + encodeURIComponent(key), {
+    let r = null; for (const model of ['gemini-3.5-flash-lite', 'gemini-3.8-flash']) { try { r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent?key=' + encodeURIComponent(key), { signal: AbortSignal.timeout(4500),
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -38,7 +38,7 @@ export default async function handler(req, res) {
         generationConfig: { maxOutputTokens: 220, responseMimeType: 'application/json' }
       })
     });
-    if (!r.ok) { res.status(502).json({ error: 'ai failed' }); return; }
+    if (r.ok) break; } catch (e) { r = null; } } if (!r || !r.ok) { res.status(502).json({ error: 'ai failed' }); return; }
     const data = await r.json();
     const text = (((data.candidates || [])[0] || {}).content || {}).parts?.map(p => p.text || '').join('') || '';
     let parsed = null;

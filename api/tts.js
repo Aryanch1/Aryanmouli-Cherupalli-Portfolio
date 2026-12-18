@@ -36,7 +36,7 @@ export default async function handler(req, res) {
   if (!text) { res.status(400).json({ error: 'no text' }); return; }
   const voiceName = ALLOWED_VOICES.includes(body && body.voice) ? body.voice : DEFAULT_VOICE;
   try {
-    const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=' + encodeURIComponent(key), {
+    const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash-lite-tts:generateContent?key=' + encodeURIComponent(key), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({

@@ -39,7 +39,7 @@ export default async function handler(req, res) {
   });
 
   try {
-    let r = null; for (const model of ['gemini-3.5-flash-lite', 'gemini-3.8-flash']) { try { r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent?key=' + encodeURIComponent(key), { signal: AbortSignal.timeout(4500),
+    let r = null; try { r = await Promise.any(['gemini-3.5-flash-lite', 'gemini-3.8-flash'].map(async (model) => { const rr = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent?key=' + encodeURIComponent(key), { signal: AbortSignal.timeout(6000),
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -48,7 +48,7 @@ export default async function handler(req, res) {
         generationConfig: { maxOutputTokens: 420, responseMimeType: 'application/json' }
       })
     });
-    if (r.ok) break; } catch (e) { r = null; } } if (!r || !r.ok) { res.status(502).json({ error: 'ai failed' }); return; }
+    if (!rr.ok) throw new Error('ai failed'); return rr; })); } catch (e) { r = null; } if (!r || !r.ok) { res.status(502).json({ error: 'ai failed' }); return; }
     const data = await r.json();
     const text = (((data.candidates || [])[0] || {}).content || {}).parts?.map(p => p.text || '').join('') || '';
     let parsed = null;

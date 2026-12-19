@@ -19,7 +19,7 @@
     /* ── orb in its own header slot, centered by the site stylesheet ── */
     var wrap = document.createElement('div');
     wrap.className = 'pa-wrap';
-    cta.parentNode.insertBefore(wrap, cta);
+    var book = document.querySelector('.nav__book'); (book || cta).parentNode.insertBefore(wrap, book || cta);
     var orb = document.createElement('button');
     orb.className = 'pa-orb';
     orb.type = 'button';

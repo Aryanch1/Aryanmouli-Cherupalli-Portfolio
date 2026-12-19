@@ -22,14 +22,14 @@
       flex: none;
       display: inline-flex;
       align-items: center;
-      height: 2.7rem;
-      padding: 0 clamp(0.85rem, 1.4vw, 1.15rem);
-      border: 1px solid rgba(255, 255, 255, 0.9);
+      margin-left: auto;
+      padding: 0.72rem 1.15rem;
+      border: 0;
       border-radius: 999px;
       color: #05060a;
       background: #fff;
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
-      font: 600 clamp(0.62rem, 0.85vw, 0.72rem) var(--f-mono);
+      font: 600 0.72rem var(--f-mono);
       letter-spacing: 0.1em;
       text-transform: uppercase;
       white-space: nowrap;
@@ -39,7 +39,7 @@
       background: #fff;
       box-shadow: 0 12px 32px rgba(0, 0, 0, 0.36);
     }
-    .nav__pill .nav__book-menu { display: none; }
+    .nav__pill .nav__book-menu { display: none; }     .nav .nav__cta { flex: none; margin-left: 0; }     @keyframes menuItemIn {       from { opacity: 0; transform: translateY(-8px); }       to { opacity: 1; transform: translateY(0); }     }     .nav.is-open .nav__pill a { animation: menuItemIn .45s ease both; }     .nav.is-open .nav__pill a:nth-child(1) { animation-delay: 0.03s; }     .nav.is-open .nav__pill a:nth-child(2) { animation-delay: 0.06s; }     .nav.is-open .nav__pill a:nth-child(3) { animation-delay: 0.09s; }     .nav.is-open .nav__pill a:nth-child(4) { animation-delay: 0.12s; }     .nav.is-open .nav__pill a:nth-child(5) { animation-delay: 0.15s; }     .nav.is-open .nav__pill a:nth-child(6) { animation-delay: 0.18s; }     .nav.is-open .nav__pill a:nth-child(7) { animation-delay: 0.21s; }     .nav.is-open .nav__pill a:nth-child(8) { animation-delay: 0.24s; }     .nav.is-open .nav__pill a:nth-child(9) { animation-delay: 0.27s; }     .nav.is-open .nav__pill a:nth-child(10) { animation-delay: 0.30s; }     .nav.is-open .nav__pill a:nth-child(11) { animation-delay: 0.33s; }     .nav.is-open .nav__pill a:nth-child(12) { animation-delay: 0.36s; }
     @media (max-width: 820px), (orientation: landscape) and (max-height: 520px) {
       .nav__book { display: none; }
       .nav__pill .nav__book-menu {
@@ -82,8 +82,8 @@
       <a href="#contact" class="nav__contact-m">Let’s talk</a>
       <a class="nav__book-menu" href="https://calendar.app.google/bUNMi5pzYTJvs9Wb8" target="_blank" rel="noopener noreferrer">Book an Appointment</a>
     </nav>
-    <a class="nav__cta" href="#contact" data-magnetic>Let’s talk</a>
-    <a class="nav__book" href="https://calendar.app.google/bUNMi5pzYTJvs9Wb8" target="_blank" rel="noopener noreferrer" data-magnetic>Book an Appointment</a>
+
+    <a class="nav__book" href="https://calendar.app.google/bUNMi5pzYTJvs9Wb8" target="_blank" rel="noopener noreferrer" data-magnetic>Book an Appointment</a>    <a class="nav__cta" href="#contact" data-magnetic>Let’s talk</a>
     <button class="nav__toggle" id="navToggle" type="button" aria-expanded="false" aria-controls="navMenu" aria-label="Open menu"><span></span><span></span></button>
   </header>
 
@@ -713,3 +713,4 @@
   <script type="module" src="/src/main.js"></script>
 </body>
 </html>
+

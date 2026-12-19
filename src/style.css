@@ -579,3 +579,10 @@ html[data-mode='engineer'] .switch__thumb { transform: translateX(100%); backgro
   .nav.is-open .nav__pill a.nav__book-m { transition-delay: .35s; }
   .nav.is-open .nav__pill a.nav__contact-m { transition-delay: .39s; }
 }
+
+@media (min-width: 1241px) {
+  .nav__pill { position: absolute; left: 50%; transform: translateX(-50%); margin: 0; }
+  .nav > .pa-wrap { position: static !important; transform: none !important; margin-left: auto !important; }
+  .nav__book { margin-left: 0; }
+  .nav__cta { margin-left: 0; }
+}

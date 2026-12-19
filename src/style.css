@@ -101,7 +101,8 @@ h2 em { color: transparent; -webkit-text-stroke: 1.5px var(--ink); }
 /* ───────────── nav ───────────── */
 .nav { position: fixed; inset: 0 0 auto 0; z-index: 50; height: var(--nav-h); padding: 0 var(--pad); display: flex; align-items: center; justify-content: space-between; gap: 1rem; pointer-events: none; }
 .nav > * { pointer-events: auto; }
-.nav__brand { width: 2.6rem; height: 2.6rem; display: grid; place-items: center; border-radius: 50%; background: rgba(8, 8, 12, 0.62); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); font: 900 1.05rem var(--f-display); letter-spacing: 0.04em; }
+.nav__brand { width: 3.2rem; height: 3.2rem; display: grid; place-items: center; border-radius: 50%; overflow: hidden; background: #000; box-shadow: 0 0 0 1px rgba(217,168,78,.35), 0 0 18px rgba(255,45,20,.18); }
+.nav__brand img { width: 100%; height: 100%; object-fit: contain; transform: scale(1.22); display: block; }
 .nav__pill { display: flex; gap: 0.15rem; padding: 0.3rem; border-radius: 999px; background: rgba(8, 8, 12, 0.62); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid rgba(255, 255, 255, 0.08); }
 .nav__pill a { padding: 0.5rem 0.95rem; border-radius: 999px; font: 500 0.72rem var(--f-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--dim); transition: color 0.25s, background-color 0.25s; }
 .nav__pill a:hover, .nav__pill a.is-active { color: var(--bg); background: var(--ink); }
